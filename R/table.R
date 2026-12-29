@@ -23,9 +23,9 @@ complete_refs <- function(refs, call = rlang::caller_env()) {
   missing_text <- setdiff(text_columns(), names(refs))
   refs <- as_tibble(refs)
   refs[missing_text] <- NA_character_
-  refs$creators <- refs$creators %||% list(empty_creators)
-  refs$tags <- refs$tags %||% list(character())
-  refs$other <- refs$other %||% list(empty_other)
+  refs$creators <- refs[["creators"]] %||% list(empty_creators)
+  refs$tags <- refs[["tags"]] %||% list(character())
+  refs$other <- refs[["other"]] %||% list(empty_other)
 
   refs |>
     mutate(

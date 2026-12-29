@@ -142,14 +142,22 @@ warn_unknown_types <- function(type, item_type, file) {
 #   record, position: where it was in the file,
 #   tag: its name in the file,
 #   field: column in the table, if it is already known. "other" means that the
-#     value belongs to the column `other`, whatever the tag usually means.
+#     value belongs to the column `other`, whatever the tag usually means,
+#   is_own: TRUE for a value that write_refs() has added, because the standard
+#     tag could not store it exactly. It replaces the value of that tag.
 # `types` has one row per record, `creators` one row per person.
 build_refs <- function(fields, types, creators, format) {
   n <- nrow(types)
+  fields$is_own <- (fields[["is_own"]] %||% FALSE) %in% TRUE
   fields <- fields |>
     filter(!is.na(.data$value), .data$value != "") |>
     left_join(select(types, "record", "item_type"), join_by("record")) |>
     find_fields(format)
+
+  own <- filter(fields, .data$is_own)
+  is_replaced <- !fields$is_own &
+    str_c(fields$record, fields$field) %in% str_c(own$record, own$field)
+  fields <- fields[!is_replaced, ]
 
   tags <- fields |>
     filter(.data$field == "tags") |>

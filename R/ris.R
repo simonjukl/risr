@@ -15,7 +15,7 @@ parse_ris <- function(lines, file) {
   creator_tags <- creator_map$tag[creator_map$format == "ris"]
 
   fields |>
-    filter(!.data$tag %in% creator_tags, !.data$field %in% "creator") |>
+    filter(!(is.na(.data$field) & .data$tag %in% creator_tags), !.data$field %in% "creator") |>
     read_ris_values() |>
     build_refs(types, creators, "ris")
 }
@@ -101,7 +101,7 @@ read_ris_creators <- function(fields, types) {
 
   # Creators that RIS cannot express are all in notes, see write_ris_creators().
   notes <- filter(fields, .data$field %in% "creator")
-  parts <- str_split_fixed(notes$value, fixed(" | "), 4)
+  parts <- str_split_fixed(notes$value, "\\s*\\|\\s*", 4)
   parts[parts == ""] <- NA
   noted <- tibble(
     record = notes$record,
@@ -114,8 +114,7 @@ read_ris_creators <- function(fields, types) {
 # Values -----------------------------------------------------------------------
 
 read_ris_values <- function(fields) {
-  # A field from a note replaces the shortened version in the standard tag.
-  noted <- filter(fields, .data$field %in% field_names)
+  noted <- filter(fields, .data$field %in% field_names) |> mutate(is_own = TRUE)
   fields <- filter(fields, !.data$field %in% field_names)
 
   is_tag <- function(...) is.na(fields$field) & fields$tag %in% c(...)
@@ -151,7 +150,6 @@ read_ris_values <- function(fields) {
     read_ris_pages(fields[is_tag("SP", "EP"), ]),
     choose_ris_date(fields[is_tag("DA", "Y1", "PY"), ])
   ) |>
-    filter(!str_c(.data$record, .data$field) %in% str_c(noted$record, noted$field)) |>
     bind_rows(noted)
 }
 
@@ -237,3 +235,142 @@ choose_ris_date <- function(fields) {
   select(dates, all_of(names(fields)))
 }
 
+# Writing ----------------------------------------------------------------------
+
+# Returns the lines of the file. The standard tags are written first and read
+# back. What they did not keep is then added as notes.
+write_ris <- function(refs) {
+  lines <- standard_ris_lines(refs)
+  written <- parse_ris(format_ris(lines), "the new file")
+  values <- long_values(refs)
+  unwritten <- find_unwritten(values, written)
+
+  # These tags would be read as another field, so the note is enough.
+  is_misleading <- lines$tag %in% c("SN", "ID") |
+    lines$tag == "SP" & lines$field == "pages"
+  is_unwritten <- str_c(lines$record, lines$field) %in% str_c(unwritten$record, unwritten$field)
+  lines <- lines[!(is_misleading & is_unwritten), ]
+
+  notes <- unwritten |>
+    filter(.data$field %in% c(field_names, "item_type", "source_type")) |>
+    mutate(value = str_c(.data$field, ": ", .data$value))
+  creators <- refs$creators |>
+    stack_records() |>
+    filter(.data$record %in% unwritten$record[unwritten$field == "creators"]) |>
+    mutate(
+      across(!"record", \(x) coalesce(x, "")),
+      field = "creators",
+      value = str_c(
+        "creator: ", .data$role, " | ", .data$family, " | ", .data$given, " | ", .data$literal
+      )
+    )
+
+  lines <- bind_rows(lines, mutate(bind_rows(notes, creators), tag = "N1", order = 2000)) |>
+    select("record", "field", "tag", "value", "order")
+  text <- format_ris(lines)
+  warn_unwritten(find_unwritten(values, parse_ris(text, "the new file")))
+  text
+}
+
+# One row per line with `order` of the lines within a record.
+standard_ris_lines <- function(refs) {
+  type <- choose_type(refs, "ris")
+  read_type <- translate_types(type, "ris")
+  records <- seq_len(nrow(refs))
+
+  types <- bind_rows(
+    tibble(record = records, field = "type", tag = "TY", value = type, order = -2),
+    # The exact type is needed already when the standard tags are read back.
+    tibble(
+      record = records, field = "item_type", tag = "N1",
+      value = if_else(
+        coalesce(read_type == refs$item_type, FALSE), NA, str_c("item_type: ", refs$item_type)
+      ),
+      order = 2000
+    )
+  )
+
+  creators <- stack_records(refs$creators) |>
+    mutate(
+      field = "creators",
+      role = if_else(
+        .data$role == primary_role(refs$item_type[.data$record]), "primary", .data$role
+      ),
+      value = format_names(.data$family, .data$given, .data$literal),
+      order = -1
+    ) |>
+    inner_join(
+      filter(creator_map, .data$format == "ris", .data$write) |> select("role", "tag"),
+      join_by("role")
+    )
+
+  tags <- tibble(
+    record = rep(records, lengths(refs$tags)),
+    field = "tags", tag = "KW", value = as.character(unlist(refs$tags)), order = 1000
+  )
+
+  # A note that looks like "field: value" gets a prefix, so that it is not split.
+  other <- stack_records(refs$other) |>
+    mutate(
+      is_plain = .data$field == "note" & !str_detect(.data$value, "^[A-Za-z][\\w-]*: "),
+      value = if_else(.data$is_plain, .data$value, str_c(.data$field, ": ", .data$value)),
+      field = "other", tag = "N1", order = 3000
+    )
+
+  bind_rows(types, creators, standard_ris_values(refs), tags, other) |>
+    filter(!is.na(.data$value)) |>
+    select("record", "field", "tag", "value", "order")
+}
+
+standard_ris_values <- function(refs) {
+  values <- find_tags(refs, "ris") |> filter(!is.na(.data$tag))
+
+  pages <- filter(values, .data$field == "pages")
+  range <- str_match(pages$value, "^([^-]+)-([^-]+)$")
+  dates <- filter(values, .data$field == "date")
+  access <- values$field == "access_date"
+
+  values |>
+    filter(!.data$field %in% c("pages", "date")) |>
+    mutate(value = case_when(
+      .data$field == "access_date" ~ write_ris_date(.data$value),
+      .data$field == "pmid" ~ str_c("PMID: ", .data$value),
+      .data$field == "pmcid" ~ str_c("PMCID: ", .data$value),
+      .default = .data$value
+    )) |>
+    bind_rows(
+      mutate(pages, value = coalesce(range[, 2], .data$value)),
+      mutate(pages, tag = "EP", value = range[, 3], order = .data$order + 0.5),
+      mutate(dates, tag = "PY", value = str_extract(.data$value, "\\d{4}"), order = .data$order - 0.5),
+      mutate(dates, value = write_ris_date(.data$value))
+    )
+}
+
+# YYYY/MM/DD/other information. Dates without a year cannot be written this way.
+write_ris_date <- function(x) {
+  parts <- str_match(x, "^(\\d{4})(?:-(\\d{2}))?(?:-(\\d{2}))?(?: (.+))?$")
+  year <- str_extract(x, "\\d{4}")
+  if_else(
+    is.na(parts[, 2]),
+    str_c(year, "///", x),
+    str_c(
+      parts[, 2], "/", coalesce(parts[, 3], ""), "/", coalesce(parts[, 4], ""), "/",
+      coalesce(parts[, 5], "")
+    )
+  )
+}
+
+format_ris <- function(lines) {
+  end <- tibble(record = unique(lines$record), tag = "ER", value = "\n", order = Inf)
+
+  bind_rows(lines, end) |>
+    arrange(.data$record, .data$order) |>
+    mutate(
+      # A line inside a value must not look like a new field.
+      value = str_replace_all(.data$value, "\n(?=[A-Z][A-Z0-9]  -( |\n|$))", "\n "),
+      line = str_c(.data$tag, "  - ", .data$value)
+    ) |>
+    pull("line") |>
+    str_split("\n") |>
+    list_c()
+}
