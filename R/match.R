@@ -13,7 +13,7 @@ clean_text <- function(x) {
 #'
 #' Two records are the same article when they share one of these:
 #'
-#' * the ID of the same database (PMID, EID or accession number),
+#' * the PMID, or another ID of the same database (EID, accession number),
 #' * the DOI (chapters also need the same title, a book can share one DOI),
 #' * the title, year and first page,
 #' * the title, year and first author, if a page number is missing or one database
@@ -38,8 +38,11 @@ clean_text <- function(x) {
 #' )
 #' match_refs(refs)
 match_refs <- function(refs) {
-  records <- describe_records(complete_refs(refs))
-  mutate(refs, article = find_articles(match_keys(records), nrow(refs)))
+  mutate(refs, article = match_articles(complete_refs(refs)))
+}
+
+match_articles <- function(refs) {
+  find_articles(match_keys(describe_records(refs)), nrow(refs))
 }
 
 # Everything needed to compare a record with the others.
@@ -59,7 +62,7 @@ describe_records <- function(refs) {
       record = row_number(),
       source = find_source(refs),
       source_id = coalesce(
-        .data$pmid, eid$value[match(.data$record, eid$record)], .data$archive_location
+        eid$value[match(.data$record, eid$record)], .data$archive_location, .data$pmid
       ),
       is_chapter = .data$item_type %in% c(
         "book", "bookSection", "dictionaryEntry", "encyclopediaArticle"
@@ -77,14 +80,18 @@ describe_records <- function(refs) {
       )
     ) |>
     select(
-      "record", "source", "source_id", "is_chapter", "doi", "title", "author",
+      "record", "source", "source_id", "pmid", "is_chapter", "doi", "title", "author",
       "year", "volume", "page", "page_kind"
     )
 }
 
 # Which database the record comes from: "scopus", "wos", ...
 find_source <- function(refs) {
-  tag <- map_chr(refs$tags, \(x) str_subset(x, "^src:")[1]) |> str_remove("^src:")
+  source_tags <- map(refs$tags, \(x) str_remove(str_subset(x, "^src:"), "^src:"))
+  first_tag <- map_chr(source_tags, 1, .default = NA)
+  # A merged record has tags of all its databases, so they do not say which one
+  # the data come from.
+  tag <- if_else(lengths(source_tags) == 1, first_tag, NA)
   archive <- str_to_lower(refs$archive)
   is_wos <- str_starts(refs$archive_location, "WOS:")
 
@@ -95,7 +102,7 @@ find_source <- function(refs) {
     is_wos ~ "wos",
     !is.na(refs$pmid) ~ "pubmed"
   )
-  coalesce(tag, detected, refs[["source_file"]], "unknown")
+  coalesce(tag, detected, first_tag, refs[["source_file"]], "unknown")
 }
 
 # Records with the same key are the same article. A key is not created when any
@@ -111,7 +118,7 @@ match_keys <- function(records) {
       place = str_c(.data$author, .data$year, .data$volume, .data$page, sep = "|")
     ) |>
     pivot_longer(
-      c("id", "doi_only", "doi_title", "title_page", "title_author", "place"),
+      c("id", "pmid", "doi_only", "doi_title", "title_page", "title_author", "place"),
       names_to = "rule", values_to = "key", values_drop_na = TRUE
     ) |>
     mutate(key = str_c(.data$rule, ": ", .data$key)) |>
@@ -128,8 +135,8 @@ match_keys <- function(records) {
     ) |>
     filter(
       .data$rule != "title_author" | .data$same_page,
-      !.data$rule %in% c("doi_only", "place") | .data$one_title,
-      .data$rule %in% c("id", "doi_only", "doi_title") | .data$one_doi
+      !.data$rule %in% c("pmid", "doi_only", "place") | .data$one_title,
+      .data$rule %in% c("id", "pmid", "doi_only", "doi_title") | .data$one_doi
     ) |>
     select("record", "key")
 }

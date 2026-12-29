@@ -18,7 +18,7 @@ Two records are the same article when they share one of these:
 }
 \details{
 \itemize{
-\item the ID of the same database (PMID, EID or accession number),
+\item the PMID, or another ID of the same database (EID, accession number),
 \item the DOI (chapters also need the same title, a book can share one DOI),
 \item the title, year and first page,
 \item the title, year and first author, if a page number is missing or one database

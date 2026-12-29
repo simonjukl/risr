@@ -121,6 +121,9 @@ read_ris_values <- function(fields) {
   special <- is_tag("SN", "LA", "SP", "EP", "DA", "Y1", "PY", "KW", "DE")
 
   accession <- filter(fields, .data$tag == "AN")
+  # Scopus has the PMID in C2, which has other meanings elsewhere.
+  scopus <- fields$record[fields$tag == "DB" & fields$value == "Scopus"]
+  is_pmid <- fields$record %in% scopus & str_detect(fields$value, "^\\d{1,8}$")
   extra_id <- str_match(fields$value, "^(PMID|PMCID): (\\S+)$")
 
   plain <- fields |>
@@ -130,6 +133,7 @@ read_ris_values <- function(fields) {
         # EBSCO repeats the accession number as ID, it is not a citation key.
         .data$tag == "ID" &
           str_c(.data$record, .data$value) %in% str_c(accession$record, accession$value) ~ "other",
+        .data$tag == "C2" & !is_pmid ~ "other",
         .data$tag == "M2" & !is.na(extra_id[, 2]) ~ str_to_lower(extra_id[, 2]),
         .data$tag == "M2" ~ "extra"
       ),

@@ -40,6 +40,7 @@ ris,,issn,SN,TRUE,TRUE,told apart from ISBN by the number of digits
 ris,,isbn,SN,TRUE,TRUE,told apart from ISSN by the number of digits
 ris,,url,UR,TRUE,TRUE,
 ris,,pmid,M2,TRUE,TRUE,"as ""PMID: 123"""
+ris,,pmid,C2,TRUE,FALSE,only in Scopus
 ris,,pmcid,M2,TRUE,TRUE,"as ""PMCID: PMC123"""
 ris,,language,LA,TRUE,TRUE,
 ris,,archive,DB,TRUE,TRUE,name of the database

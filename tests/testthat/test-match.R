@@ -79,3 +79,10 @@ test_that("the database is recognised with and without tags", {
   ))
   expect_equal(find_source(refs), c("asu", "psycinfo", "wos", "pubmed", "unknown", "mine"))
 })
+
+test_that("the same PMID connects different databases", {
+  refs <- records(pmid = "123", tags = list("src:scopus", "src:pubmed"))
+  refs$title <- c("Planning", "Pl\u00e1nov\u00e1n\u00ed")
+  expect_true(is_same(refs))
+  expect_false(is_same(dplyr::mutate(refs, pmid = c("123", "124"))))
+})

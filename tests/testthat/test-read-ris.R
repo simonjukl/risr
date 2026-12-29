@@ -187,3 +187,14 @@ test_that("ID is a citation key only when it does not repeat AN", {
   expect_equal(key("ID  - doe2020"), "doe2020")
   expect_equal(key("AN  - 123", "ID  - 123"), NA_character_)
 })
+
+test_that("C2 is the PMID only in Scopus", {
+  scopus <- read_test("TY  - JOUR", "C2  - 12345678", "DB  - Scopus", "ER  - ")
+  expect_equal(scopus$pmid, "12345678")
+  expect_equal(nrow(scopus$other[[1]]), 0)
+
+  refs <- read_test("TY  - JOUR", "C2  - 12345678", "DB  - Other", "ER  - ")
+  expect_equal(refs$pmid, NA_character_)
+  expect_equal(other_values(refs, "C2"), "12345678")
+  expect_equal(other_values(read_test("TY  - JOUR", "C2  - text", "DB  - Scopus"), "C2"), "text")
+})
