@@ -6,7 +6,8 @@
 #' ignores.
 #'
 #' After writing, the text is read back and compared with `refs`. If something
-#' could not be stored, a warning says what.
+#' could not be stored, a warning says what. The columns `source_file` and
+#' `merged_from` are not written, use [saveRDS()] to keep everything.
 #'
 #' @param refs Table of records, see [read_refs()].
 #' @param file Path to the new file, with the extension `.ris` or `.bib`.
