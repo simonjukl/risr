@@ -59,6 +59,7 @@ ris,statute,STAT,TRUE,TRUE,
 ris,thesis,THES,TRUE,TRUE,
 ris,tvBroadcast,MPCT,FALSE,TRUE,
 ris,videoRecording,VIDEO,TRUE,TRUE,
+ris,videoRecording,ADVS,TRUE,FALSE,
 ris,webpage,ELEC,TRUE,TRUE,
 ris,webpage,WEB,TRUE,FALSE,
 ris,annotation,,FALSE,FALSE,not a reference
