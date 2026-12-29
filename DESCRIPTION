@@ -1,0 +1,27 @@
+Package: risr
+Title: Read, Convert, Deduplicate and Write Citation Data
+Version: 0.0.0.9000
+Authors@R: 
+    person("Šimon", "Jukl", , "simonjukl@protonmail.com", role = c("aut", "cre", "cph"))
+Description: Reads citation data exported from bibliographic databases
+    (RIS, PubMed and BibTeX files) into one tidy table that follows the
+    fields of Zotero. The records can be tagged, deduplicated and written
+    back without losing any metadata.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.1
+Encoding: UTF-8
+Language: en
+Roxygen: list(markdown = TRUE)
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Depends:
+    R (>= 4.1.0)
+Imports:
+    dplyr,
+    purrr,
+    rlang,
+    stringi,
+    stringr,
+    tibble,
+    tidyr
