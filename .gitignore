@@ -5,3 +5,4 @@
 *.tar.gz
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+old_scripts/
