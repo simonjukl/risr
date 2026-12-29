@@ -48,16 +48,28 @@ matched |>
   arrange(article) |>
   select(article, title, date, pages, doi, source_file)
 
-unique_refs <- merge_refs(matched)
+# Decide about articles with the same title that may not be the same. The app
+# needs the package shiny and saves every decision to the file at once.
+review_refs(matched, "decisions.csv")
 
-# How many articles were found by each database?
-count_tags(unique_refs)
+unique_refs <- merge_refs(matched, "decisions.csv")
+
+# Mark what does not need screening. Nothing is removed.
+unique_refs <- mark_excluded(unique_refs, languages = c("en", "cs"))
+
+# Counts for the PRISMA diagram and the contribution of each database.
+prisma_counts(unique_refs)
+count_sources(unique_refs)
+
+# Missing and suspicious values.
+check_refs(unique_refs)
 
 # The table keeps everything, including the original records in `merged_from`.
 saveRDS(unique_refs, "unique_refs.rds")
 
-# The file for Zotero.
-write_refs(unique_refs, "unique_refs.ris")
+# The file for Zotero, without the excluded records.
+to_screen <- filter(unique_refs, is.na(excluded))
+write_refs(to_screen, "to_screen.ris")
 ```
 
 What a format does not know is written as a note `N1  - field: value` in RIS, or as a custom field in `.bib`. `read_refs()` puts it back. In Zotero these notes are attached to the item. If you do not want them, remove them before writing with `mutate(other = list(NULL))`.
@@ -65,10 +77,18 @@ What a format does not know is written as a note `N1  - field: value` in RIS, or
 ## Check that nothing was lost
 
 ```r
-compare_refs(unique_refs, read_refs("unique_refs.ris"))
+compare_refs(to_screen, read_refs("to_screen.ris"))
 ```
 
 The result lists lost, added and changed values. It is empty when both tables are the same.
+
+## Repeat the search later
+
+```r
+new_refs(refs, known = readRDS("unique_refs.rds"))
+```
+
+Only the records of articles that were not found before stay.
 
 ## Convert a file
 
