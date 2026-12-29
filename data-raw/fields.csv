@@ -1,0 +1,298 @@
+format,item_type,field,tag,read,write,note
+ris,,title,TI,TRUE,TRUE,
+ris,,title,T1,TRUE,FALSE,
+ris,,title,CT,TRUE,FALSE,
+ris,,title,BT,TRUE,FALSE,
+ris,,short_title,ST,TRUE,TRUE,
+ris,,publication_title,T2,TRUE,TRUE,
+ris,,publication_title,JF,TRUE,FALSE,
+ris,,publication_title,JO,TRUE,FALSE,
+ris,,journal_abbreviation,J2,TRUE,TRUE,
+ris,,journal_abbreviation,JA,TRUE,FALSE,
+ris,,journal_abbreviation,JI,TRUE,FALSE,Web of Science
+ris,,series,T3,TRUE,TRUE,
+ris,book;thesis,series,T2,TRUE,TRUE,
+ris,audioRecording;computerProgram;map;podcast;report;videoRecording,series_title,T3,TRUE,TRUE,
+ris,,series_number,SV,TRUE,TRUE,
+ris,,volume,VL,TRUE,TRUE,
+ris,,volume,VO,TRUE,FALSE,
+ris,,issue,IS,TRUE,TRUE,
+ris,,number,M1,TRUE,TRUE,
+ris,,number_of_volumes,NV,TRUE,TRUE,
+ris,,edition,ET,TRUE,TRUE,
+ris,computerProgram,version_number,ET,TRUE,TRUE,
+ris,,section,SE,TRUE,TRUE,
+ris,,pages,SP,TRUE,TRUE,first page; the last one is in EP
+ris,,pages,C7,TRUE,FALSE,article number
+ris,book;thesis;manuscript;standard,num_pages,SP,TRUE,TRUE,only without EP
+ris,,date,DA,TRUE,TRUE,the year is also in PY
+ris,,original_date,OP,TRUE,TRUE,
+ris,,access_date,Y2,TRUE,TRUE,
+ris,,publisher,PB,TRUE,TRUE,
+ris,,publisher,PU,TRUE,FALSE,Web of Science
+ris,,place,CY,TRUE,TRUE,
+ris,,place,PP,TRUE,FALSE,
+ris,,place,PI,TRUE,FALSE,Web of Science
+ris,,conference_name,CP,TRUE,FALSE,Web of Science
+ris,,type,M3,TRUE,TRUE,
+ris,,doi,DO,TRUE,TRUE,
+ris,,issn,SN,TRUE,TRUE,told apart from ISBN by the number of digits
+ris,,isbn,SN,TRUE,TRUE,told apart from ISSN by the number of digits
+ris,,url,UR,TRUE,TRUE,
+ris,,pmid,M2,TRUE,TRUE,"as ""PMID: 123"""
+ris,,pmcid,M2,TRUE,TRUE,"as ""PMCID: PMC123"""
+ris,,language,LA,TRUE,TRUE,
+ris,,archive,DB,TRUE,TRUE,name of the database
+ris,,archive_location,AN,TRUE,TRUE,ID in the database
+ris,,library_catalog,DP,TRUE,TRUE,
+ris,,call_number,CN,TRUE,TRUE,
+ris,,citation_key,ID,TRUE,TRUE,not when it repeats AN (EBSCO)
+ris,,extra,M2,TRUE,TRUE,
+ris,,abstract_note,AB,TRUE,TRUE,
+ris,,abstract_note,N2,TRUE,FALSE,
+ris,,tags,KW,TRUE,TRUE,
+ris,,tags,DE,TRUE,FALSE,
+ris,,application_number,,FALSE,FALSE,no counterpart
+ris,,artwork_size,,FALSE,FALSE,no counterpart
+ris,,assignee,,FALSE,FALSE,no counterpart
+ris,,authority,,FALSE,FALSE,no counterpart
+ris,,code,,FALSE,FALSE,no counterpart
+ris,,code_number,,FALSE,FALSE,no counterpart
+ris,,committee,,FALSE,FALSE,no counterpart
+ris,,country,,FALSE,FALSE,no counterpart
+ris,,event_place,,FALSE,FALSE,no counterpart
+ris,,filing_date,,FALSE,FALSE,no counterpart
+ris,,history,,FALSE,FALSE,no counterpart
+ris,,medium,,FALSE,FALSE,no counterpart
+ris,,meeting_name,,FALSE,FALSE,no counterpart
+ris,,original_place,,FALSE,FALSE,no counterpart
+ris,,original_publisher,,FALSE,FALSE,no counterpart
+ris,,part_number,,FALSE,FALSE,no counterpart
+ris,,part_title,,FALSE,FALSE,no counterpart
+ris,,priority_numbers,,FALSE,FALSE,no counterpart
+ris,,programming_language,,FALSE,FALSE,no counterpart
+ris,,references,,FALSE,FALSE,no counterpart
+ris,,reporter,,FALSE,FALSE,no counterpart
+ris,,rights,,FALSE,FALSE,no counterpart
+ris,,running_time,,FALSE,FALSE,no counterpart
+ris,,scale,,FALSE,FALSE,no counterpart
+ris,,series_text,,FALSE,FALSE,no counterpart
+ris,,session,,FALSE,FALSE,no counterpart
+ris,,status,,FALSE,FALSE,no counterpart
+ris,,system,,FALSE,FALSE,no counterpart
+nbib,,title,TI,TRUE,FALSE,
+nbib,,title,BTI,TRUE,FALSE,title of the book when there is no chapter
+nbib,bookSection,publication_title,BTI,TRUE,FALSE,
+nbib,,publication_title,JT,TRUE,FALSE,
+nbib,,journal_abbreviation,TA,TRUE,FALSE,
+nbib,,series,CTI,TRUE,FALSE,
+nbib,,volume,VI,TRUE,FALSE,
+nbib,,issue,IP,TRUE,FALSE,
+nbib,,edition,EN,TRUE,FALSE,
+nbib,,pages,PG,TRUE,FALSE,
+nbib,,date,DP,TRUE,FALSE,
+nbib,,publisher,PB,TRUE,FALSE,
+nbib,,place,PL,TRUE,FALSE,
+nbib,,doi,AID,TRUE,FALSE,"with the suffix ""[doi]"", also in LID"
+nbib,,doi,LID,TRUE,FALSE,"with the suffix ""[doi]"", also in AID"
+nbib,,issn,IS,TRUE,FALSE,
+nbib,,isbn,ISBN,TRUE,FALSE,
+nbib,,pmid,PMID,TRUE,FALSE,
+nbib,,pmcid,PMC,TRUE,FALSE,
+nbib,,language,LA,TRUE,FALSE,
+nbib,,rights,CI,TRUE,FALSE,
+nbib,,abstract_note,AB,TRUE,FALSE,
+nbib,,tags,MH,TRUE,FALSE,MeSH terms
+nbib,,tags,OT,TRUE,FALSE,keywords from the authors
+nbib,,access_date,,FALSE,FALSE,no counterpart
+nbib,,application_number,,FALSE,FALSE,no counterpart
+nbib,,archive,,FALSE,FALSE,no counterpart
+nbib,,archive_location,,FALSE,FALSE,no counterpart
+nbib,,artwork_size,,FALSE,FALSE,no counterpart
+nbib,,assignee,,FALSE,FALSE,no counterpart
+nbib,,authority,,FALSE,FALSE,no counterpart
+nbib,,call_number,,FALSE,FALSE,no counterpart
+nbib,,citation_key,,FALSE,FALSE,no counterpart
+nbib,,code,,FALSE,FALSE,no counterpart
+nbib,,code_number,,FALSE,FALSE,no counterpart
+nbib,,committee,,FALSE,FALSE,no counterpart
+nbib,,conference_name,,FALSE,FALSE,no counterpart
+nbib,,country,,FALSE,FALSE,no counterpart
+nbib,,event_place,,FALSE,FALSE,no counterpart
+nbib,,extra,,FALSE,FALSE,no counterpart
+nbib,,filing_date,,FALSE,FALSE,no counterpart
+nbib,,history,,FALSE,FALSE,no counterpart
+nbib,,library_catalog,,FALSE,FALSE,no counterpart
+nbib,,medium,,FALSE,FALSE,no counterpart
+nbib,,meeting_name,,FALSE,FALSE,no counterpart
+nbib,,num_pages,,FALSE,FALSE,no counterpart
+nbib,,number,,FALSE,FALSE,no counterpart
+nbib,,number_of_volumes,,FALSE,FALSE,no counterpart
+nbib,,original_date,,FALSE,FALSE,no counterpart
+nbib,,original_place,,FALSE,FALSE,no counterpart
+nbib,,original_publisher,,FALSE,FALSE,no counterpart
+nbib,,part_number,,FALSE,FALSE,no counterpart
+nbib,,part_title,,FALSE,FALSE,no counterpart
+nbib,,priority_numbers,,FALSE,FALSE,no counterpart
+nbib,,programming_language,,FALSE,FALSE,no counterpart
+nbib,,references,,FALSE,FALSE,no counterpart
+nbib,,reporter,,FALSE,FALSE,no counterpart
+nbib,,running_time,,FALSE,FALSE,no counterpart
+nbib,,scale,,FALSE,FALSE,no counterpart
+nbib,,section,,FALSE,FALSE,no counterpart
+nbib,,series_number,,FALSE,FALSE,no counterpart
+nbib,,series_text,,FALSE,FALSE,no counterpart
+nbib,,series_title,,FALSE,FALSE,no counterpart
+nbib,,session,,FALSE,FALSE,no counterpart
+nbib,,short_title,,FALSE,FALSE,no counterpart
+nbib,,status,,FALSE,FALSE,no counterpart
+nbib,,system,,FALSE,FALSE,no counterpart
+nbib,,type,,FALSE,FALSE,no counterpart
+nbib,,url,,FALSE,FALSE,no counterpart
+nbib,,version_number,,FALSE,FALSE,no counterpart
+bibtex,,title,title,TRUE,TRUE,
+bibtex,,short_title,shorttitle,TRUE,TRUE,
+bibtex,journalArticle;magazineArticle;newspaperArticle,publication_title,journal,TRUE,TRUE,
+bibtex,bookSection;conferencePaper;dictionaryEntry;encyclopediaArticle,publication_title,booktitle,TRUE,TRUE,
+bibtex,,publication_title,journal,TRUE,FALSE,
+bibtex,,publication_title,booktitle,TRUE,FALSE,
+bibtex,,series,series,TRUE,TRUE,
+bibtex,,volume,volume,TRUE,TRUE,
+bibtex,journalArticle;magazineArticle;newspaperArticle,issue,number,TRUE,TRUE,
+bibtex,book;bookSection;conferencePaper;dictionaryEntry;encyclopediaArticle;thesis,series_number,number,TRUE,TRUE,
+bibtex,,number,number,TRUE,TRUE,
+bibtex,,edition,edition,TRUE,TRUE,
+bibtex,,pages,pages,TRUE,TRUE,
+bibtex,,date,year,TRUE,TRUE,the month is in month
+bibtex,,access_date,urldate,TRUE,TRUE,
+bibtex,thesis,publisher,school,TRUE,TRUE,
+bibtex,report,publisher,institution,TRUE,TRUE,
+bibtex,,publisher,publisher,TRUE,TRUE,
+bibtex,,publisher,school,TRUE,FALSE,
+bibtex,,publisher,institution,TRUE,FALSE,
+bibtex,,place,address,TRUE,TRUE,
+bibtex,,type,type,TRUE,TRUE,
+bibtex,,medium,howpublished,TRUE,TRUE,
+bibtex,,doi,doi,TRUE,TRUE,
+bibtex,,issn,issn,TRUE,TRUE,
+bibtex,,isbn,isbn,TRUE,TRUE,
+bibtex,,pmid,pmid,TRUE,TRUE,
+bibtex,,pmcid,pmcid,TRUE,TRUE,
+bibtex,,url,url,TRUE,TRUE,
+bibtex,,language,language,TRUE,TRUE,
+bibtex,,rights,copyright,TRUE,TRUE,
+bibtex,,citation_key,(key),TRUE,TRUE,key of the entry
+bibtex,,extra,note,TRUE,TRUE,
+bibtex,,abstract_note,abstract,TRUE,TRUE,
+bibtex,,tags,keywords,TRUE,TRUE,separated by commas
+bibtex,,application_number,,FALSE,FALSE,no counterpart
+bibtex,,archive,,FALSE,FALSE,no counterpart
+bibtex,,archive_location,,FALSE,FALSE,no counterpart
+bibtex,,artwork_size,,FALSE,FALSE,no counterpart
+bibtex,,assignee,,FALSE,FALSE,no counterpart
+bibtex,,authority,,FALSE,FALSE,no counterpart
+bibtex,,call_number,,FALSE,FALSE,no counterpart
+bibtex,,code,,FALSE,FALSE,no counterpart
+bibtex,,code_number,,FALSE,FALSE,no counterpart
+bibtex,,committee,,FALSE,FALSE,no counterpart
+bibtex,,conference_name,,FALSE,FALSE,no counterpart
+bibtex,,country,,FALSE,FALSE,no counterpart
+bibtex,,event_place,,FALSE,FALSE,no counterpart
+bibtex,,filing_date,,FALSE,FALSE,no counterpart
+bibtex,,history,,FALSE,FALSE,no counterpart
+bibtex,,journal_abbreviation,,FALSE,FALSE,no counterpart
+bibtex,,library_catalog,,FALSE,FALSE,no counterpart
+bibtex,,meeting_name,,FALSE,FALSE,no counterpart
+bibtex,,num_pages,,FALSE,FALSE,no counterpart
+bibtex,,number_of_volumes,,FALSE,FALSE,no counterpart
+bibtex,,original_date,,FALSE,FALSE,no counterpart
+bibtex,,original_place,,FALSE,FALSE,no counterpart
+bibtex,,original_publisher,,FALSE,FALSE,no counterpart
+bibtex,,part_number,,FALSE,FALSE,no counterpart
+bibtex,,part_title,,FALSE,FALSE,no counterpart
+bibtex,,priority_numbers,,FALSE,FALSE,no counterpart
+bibtex,,programming_language,,FALSE,FALSE,no counterpart
+bibtex,,references,,FALSE,FALSE,no counterpart
+bibtex,,reporter,,FALSE,FALSE,no counterpart
+bibtex,,running_time,,FALSE,FALSE,no counterpart
+bibtex,,scale,,FALSE,FALSE,no counterpart
+bibtex,,section,,FALSE,FALSE,no counterpart
+bibtex,,series_text,,FALSE,FALSE,no counterpart
+bibtex,,series_title,,FALSE,FALSE,no counterpart
+bibtex,,session,,FALSE,FALSE,no counterpart
+bibtex,,status,,FALSE,FALSE,no counterpart
+bibtex,,system,,FALSE,FALSE,no counterpart
+bibtex,,version_number,,FALSE,FALSE,no counterpart
+biblatex,,title,title,TRUE,TRUE,
+biblatex,,short_title,shorttitle,TRUE,TRUE,
+biblatex,journalArticle;magazineArticle;newspaperArticle,publication_title,journaltitle,TRUE,TRUE,
+biblatex,bookSection;conferencePaper;dictionaryEntry;encyclopediaArticle,publication_title,booktitle,TRUE,TRUE,
+biblatex,,publication_title,journaltitle,TRUE,FALSE,
+biblatex,,publication_title,booktitle,TRUE,FALSE,
+biblatex,,journal_abbreviation,shortjournal,TRUE,TRUE,
+biblatex,,series,series,TRUE,TRUE,
+biblatex,,volume,volume,TRUE,TRUE,
+biblatex,,number_of_volumes,volumes,TRUE,TRUE,
+biblatex,,part_number,part,TRUE,TRUE,
+biblatex,journalArticle;magazineArticle;newspaperArticle,issue,number,TRUE,TRUE,
+biblatex,,issue,issue,TRUE,TRUE,
+biblatex,book;bookSection;conferencePaper;dictionaryEntry;encyclopediaArticle;thesis,series_number,number,TRUE,TRUE,
+biblatex,,number,number,TRUE,TRUE,
+biblatex,,edition,edition,TRUE,TRUE,
+biblatex,,version_number,version,TRUE,TRUE,
+biblatex,,pages,pages,TRUE,TRUE,
+biblatex,,num_pages,pagetotal,TRUE,TRUE,
+biblatex,,date,date,TRUE,TRUE,
+biblatex,,original_date,origdate,TRUE,TRUE,
+biblatex,,access_date,urldate,TRUE,TRUE,
+biblatex,thesis;report,publisher,institution,TRUE,TRUE,
+biblatex,,publisher,publisher,TRUE,TRUE,
+biblatex,,publisher,institution,TRUE,FALSE,
+biblatex,,original_publisher,origpublisher,TRUE,TRUE,
+biblatex,,place,location,TRUE,TRUE,
+biblatex,,original_place,origlocation,TRUE,TRUE,
+biblatex,,event_place,venue,TRUE,TRUE,
+biblatex,presentation,meeting_name,eventtitle,TRUE,TRUE,
+biblatex,,conference_name,eventtitle,TRUE,TRUE,
+biblatex,,type,type,TRUE,TRUE,
+biblatex,,medium,howpublished,TRUE,TRUE,
+biblatex,,status,pubstate,TRUE,TRUE,
+biblatex,,assignee,holder,TRUE,TRUE,
+biblatex,,doi,doi,TRUE,TRUE,
+biblatex,,issn,issn,TRUE,TRUE,
+biblatex,,isbn,isbn,TRUE,TRUE,
+biblatex,,pmid,pmid,TRUE,TRUE,
+biblatex,,pmcid,pmcid,TRUE,TRUE,
+biblatex,,url,url,TRUE,TRUE,
+biblatex,,language,language,TRUE,TRUE,
+biblatex,,language,langid,TRUE,FALSE,
+biblatex,,call_number,library,TRUE,TRUE,
+biblatex,,rights,copyright,TRUE,TRUE,
+biblatex,,citation_key,(key),TRUE,TRUE,key of the entry
+biblatex,,extra,note,TRUE,TRUE,
+biblatex,,abstract_note,abstract,TRUE,TRUE,
+biblatex,,tags,keywords,TRUE,TRUE,separated by commas
+biblatex,,application_number,,FALSE,FALSE,no counterpart
+biblatex,,archive,,FALSE,FALSE,no counterpart
+biblatex,,archive_location,,FALSE,FALSE,no counterpart
+biblatex,,artwork_size,,FALSE,FALSE,no counterpart
+biblatex,,authority,,FALSE,FALSE,no counterpart
+biblatex,,code,,FALSE,FALSE,no counterpart
+biblatex,,code_number,,FALSE,FALSE,no counterpart
+biblatex,,committee,,FALSE,FALSE,no counterpart
+biblatex,,country,,FALSE,FALSE,no counterpart
+biblatex,,filing_date,,FALSE,FALSE,no counterpart
+biblatex,,history,,FALSE,FALSE,no counterpart
+biblatex,,library_catalog,,FALSE,FALSE,no counterpart
+biblatex,,part_title,,FALSE,FALSE,no counterpart
+biblatex,,priority_numbers,,FALSE,FALSE,no counterpart
+biblatex,,programming_language,,FALSE,FALSE,no counterpart
+biblatex,,references,,FALSE,FALSE,no counterpart
+biblatex,,reporter,,FALSE,FALSE,no counterpart
+biblatex,,running_time,,FALSE,FALSE,no counterpart
+biblatex,,scale,,FALSE,FALSE,no counterpart
+biblatex,,section,,FALSE,FALSE,no counterpart
+biblatex,,series_text,,FALSE,FALSE,no counterpart
+biblatex,,series_title,,FALSE,FALSE,no counterpart
+biblatex,,session,,FALSE,FALSE,no counterpart
+biblatex,,system,,FALSE,FALSE,no counterpart

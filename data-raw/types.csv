@@ -1,0 +1,217 @@
+format,item_type,type,read,write,note
+ris,artwork,ART,TRUE,TRUE,
+ris,artwork,FIGURE,TRUE,FALSE,
+ris,audioRecording,SOUND,TRUE,TRUE,
+ris,audioRecording,MUSIC,TRUE,TRUE,
+ris,bill,BILL,TRUE,TRUE,
+ris,bill,UNBILL,TRUE,FALSE,
+ris,blogPost,BLOG,TRUE,TRUE,
+ris,book,BOOK,TRUE,TRUE,
+ris,book,EBOOK,TRUE,TRUE,
+ris,book,EDBOOK,TRUE,TRUE,
+ris,book,CLSWK,TRUE,FALSE,
+ris,book,SER,TRUE,FALSE,
+ris,bookSection,CHAP,TRUE,TRUE,
+ris,bookSection,ECHAP,TRUE,TRUE,
+ris,bookSection,BOOK_CHAPTER,TRUE,FALSE,broken name in Scopus exports
+ris,case,CASE,TRUE,TRUE,
+ris,computerProgram,COMP,TRUE,TRUE,
+ris,conferencePaper,CONF,TRUE,TRUE,
+ris,conferencePaper,CPAPER,TRUE,TRUE,
+ris,conferencePaper,CONFERENCE_PAPER,TRUE,FALSE,broken name in Scopus exports
+ris,conferencePaper,CONFERENCE_REVIEW,TRUE,FALSE,broken name in Scopus exports
+ris,dataset,DATA,TRUE,TRUE,
+ris,dataset,AGGR,TRUE,FALSE,
+ris,dataset,DBASE,TRUE,FALSE,
+ris,dictionaryEntry,DICT,TRUE,TRUE,
+ris,document,GEN,TRUE,TRUE,
+ris,document,PAMP,TRUE,FALSE,
+ris,email,ICOMM,TRUE,TRUE,
+ris,encyclopediaArticle,ENCYC,TRUE,TRUE,
+ris,film,MPCT,TRUE,TRUE,
+ris,forumPost,ICOMM,FALSE,TRUE,
+ris,hearing,HEAR,TRUE,TRUE,
+ris,instantMessage,ICOMM,FALSE,TRUE,
+ris,interview,PCOMM,FALSE,TRUE,
+ris,journalArticle,JOUR,TRUE,TRUE,
+ris,journalArticle,EJOUR,TRUE,TRUE,
+ris,journalArticle,JFULL,TRUE,FALSE,
+ris,journalArticle,INPR,TRUE,FALSE,
+ris,journalArticle,ABST,TRUE,FALSE,
+ris,journalArticle,ARTICLE,TRUE,FALSE,broken name in Scopus exports
+ris,journalArticle,REVIEW,TRUE,FALSE,broken name in Scopus exports
+ris,journalArticle,SHORT_SURVEY,TRUE,FALSE,broken name in Scopus exports
+ris,letter,PCOMM,TRUE,TRUE,
+ris,magazineArticle,MGZN,TRUE,TRUE,
+ris,manuscript,MANSCPT,TRUE,TRUE,
+ris,manuscript,UNPB,TRUE,TRUE,
+ris,map,MAP,TRUE,TRUE,
+ris,newspaperArticle,NEWS,TRUE,TRUE,
+ris,patent,PAT,TRUE,TRUE,
+ris,podcast,SOUND,FALSE,TRUE,
+ris,preprint,UNPB,FALSE,TRUE,
+ris,presentation,SLIDE,TRUE,TRUE,
+ris,radioBroadcast,SOUND,FALSE,TRUE,
+ris,report,RPRT,TRUE,TRUE,
+ris,report,GOVDOC,TRUE,TRUE,
+ris,standard,STAND,TRUE,TRUE,
+ris,statute,STAT,TRUE,TRUE,
+ris,thesis,THES,TRUE,TRUE,
+ris,tvBroadcast,MPCT,FALSE,TRUE,
+ris,videoRecording,VIDEO,TRUE,TRUE,
+ris,webpage,ELEC,TRUE,TRUE,
+ris,webpage,WEB,TRUE,FALSE,
+ris,annotation,,FALSE,FALSE,not a reference
+ris,attachment,,FALSE,FALSE,not a reference
+ris,note,,FALSE,FALSE,not a reference
+nbib,preprint,Preprint,TRUE,FALSE,
+nbib,bookSection,Book Chapter,TRUE,FALSE,
+nbib,book,Book,TRUE,FALSE,
+nbib,dataset,Dataset,TRUE,FALSE,
+nbib,journalArticle,Journal Article,TRUE,FALSE,
+nbib,annotation,,FALSE,FALSE,not a reference
+nbib,artwork,,FALSE,FALSE,no counterpart
+nbib,attachment,,FALSE,FALSE,not a reference
+nbib,audioRecording,,FALSE,FALSE,no counterpart
+nbib,bill,,FALSE,FALSE,no counterpart
+nbib,blogPost,,FALSE,FALSE,no counterpart
+nbib,case,,FALSE,FALSE,no counterpart
+nbib,computerProgram,,FALSE,FALSE,no counterpart
+nbib,conferencePaper,,FALSE,FALSE,no counterpart
+nbib,dictionaryEntry,,FALSE,FALSE,no counterpart
+nbib,document,,FALSE,FALSE,no counterpart
+nbib,email,,FALSE,FALSE,no counterpart
+nbib,encyclopediaArticle,,FALSE,FALSE,no counterpart
+nbib,film,,FALSE,FALSE,no counterpart
+nbib,forumPost,,FALSE,FALSE,no counterpart
+nbib,hearing,,FALSE,FALSE,no counterpart
+nbib,instantMessage,,FALSE,FALSE,no counterpart
+nbib,interview,,FALSE,FALSE,no counterpart
+nbib,letter,,FALSE,FALSE,no counterpart
+nbib,magazineArticle,,FALSE,FALSE,no counterpart
+nbib,manuscript,,FALSE,FALSE,no counterpart
+nbib,map,,FALSE,FALSE,no counterpart
+nbib,newspaperArticle,,FALSE,FALSE,no counterpart
+nbib,note,,FALSE,FALSE,not a reference
+nbib,patent,,FALSE,FALSE,no counterpart
+nbib,podcast,,FALSE,FALSE,no counterpart
+nbib,presentation,,FALSE,FALSE,no counterpart
+nbib,radioBroadcast,,FALSE,FALSE,no counterpart
+nbib,report,,FALSE,FALSE,no counterpart
+nbib,standard,,FALSE,FALSE,no counterpart
+nbib,statute,,FALSE,FALSE,no counterpart
+nbib,thesis,,FALSE,FALSE,no counterpart
+nbib,tvBroadcast,,FALSE,FALSE,no counterpart
+nbib,videoRecording,,FALSE,FALSE,no counterpart
+nbib,webpage,,FALSE,FALSE,no counterpart
+bibtex,journalArticle,article,TRUE,TRUE,
+bibtex,magazineArticle,article,FALSE,TRUE,
+bibtex,newspaperArticle,article,FALSE,TRUE,
+bibtex,book,book,TRUE,TRUE,
+bibtex,book,booklet,TRUE,TRUE,
+bibtex,book,proceedings,TRUE,TRUE,
+bibtex,book,manual,TRUE,TRUE,
+bibtex,bookSection,incollection,TRUE,TRUE,
+bibtex,bookSection,inbook,TRUE,TRUE,
+bibtex,conferencePaper,inproceedings,TRUE,TRUE,
+bibtex,conferencePaper,conference,TRUE,TRUE,
+bibtex,thesis,phdthesis,TRUE,TRUE,
+bibtex,thesis,mastersthesis,TRUE,TRUE,
+bibtex,report,techreport,TRUE,TRUE,
+bibtex,manuscript,unpublished,TRUE,TRUE,
+bibtex,document,misc,TRUE,TRUE,
+bibtex,artwork,misc,FALSE,TRUE,
+bibtex,audioRecording,misc,FALSE,TRUE,
+bibtex,bill,misc,FALSE,TRUE,
+bibtex,blogPost,misc,FALSE,TRUE,
+bibtex,case,misc,FALSE,TRUE,
+bibtex,computerProgram,misc,FALSE,TRUE,
+bibtex,dataset,misc,FALSE,TRUE,
+bibtex,dictionaryEntry,incollection,FALSE,TRUE,
+bibtex,email,misc,FALSE,TRUE,
+bibtex,encyclopediaArticle,incollection,FALSE,TRUE,
+bibtex,film,misc,FALSE,TRUE,
+bibtex,forumPost,misc,FALSE,TRUE,
+bibtex,hearing,misc,FALSE,TRUE,
+bibtex,instantMessage,misc,FALSE,TRUE,
+bibtex,interview,misc,FALSE,TRUE,
+bibtex,letter,misc,FALSE,TRUE,
+bibtex,map,misc,FALSE,TRUE,
+bibtex,patent,misc,FALSE,TRUE,
+bibtex,podcast,misc,FALSE,TRUE,
+bibtex,preprint,misc,FALSE,TRUE,
+bibtex,presentation,misc,FALSE,TRUE,
+bibtex,radioBroadcast,misc,FALSE,TRUE,
+bibtex,standard,misc,FALSE,TRUE,
+bibtex,statute,misc,FALSE,TRUE,
+bibtex,tvBroadcast,misc,FALSE,TRUE,
+bibtex,videoRecording,misc,FALSE,TRUE,
+bibtex,webpage,misc,FALSE,TRUE,
+bibtex,annotation,,FALSE,FALSE,not a reference
+bibtex,attachment,,FALSE,FALSE,not a reference
+bibtex,note,,FALSE,FALSE,not a reference
+biblatex,journalArticle,article,TRUE,TRUE,
+biblatex,journalArticle,suppperiodical,TRUE,TRUE,
+biblatex,journalArticle,review,TRUE,TRUE,
+biblatex,magazineArticle,article,FALSE,TRUE,
+biblatex,newspaperArticle,article,FALSE,TRUE,
+biblatex,artwork,artwork,TRUE,TRUE,
+biblatex,artwork,image,TRUE,TRUE,
+biblatex,audioRecording,audio,TRUE,TRUE,
+biblatex,audioRecording,music,TRUE,TRUE,
+biblatex,bill,legislation,FALSE,TRUE,
+biblatex,blogPost,online,FALSE,TRUE,
+biblatex,book,book,TRUE,TRUE,
+biblatex,book,mvbook,TRUE,TRUE,
+biblatex,book,collection,TRUE,TRUE,
+biblatex,book,mvcollection,TRUE,TRUE,
+biblatex,book,reference,TRUE,TRUE,
+biblatex,book,mvreference,TRUE,TRUE,
+biblatex,book,proceedings,TRUE,TRUE,
+biblatex,book,mvproceedings,TRUE,TRUE,
+biblatex,book,booklet,TRUE,TRUE,
+biblatex,book,manual,TRUE,TRUE,
+biblatex,bookSection,incollection,TRUE,TRUE,
+biblatex,bookSection,inbook,TRUE,TRUE,
+biblatex,bookSection,bookinbook,TRUE,TRUE,
+biblatex,bookSection,suppbook,TRUE,TRUE,
+biblatex,bookSection,suppcollection,TRUE,TRUE,
+biblatex,case,jurisdiction,TRUE,TRUE,
+biblatex,computerProgram,software,TRUE,TRUE,
+biblatex,conferencePaper,inproceedings,TRUE,TRUE,
+biblatex,conferencePaper,conference,TRUE,TRUE,
+biblatex,dataset,dataset,TRUE,TRUE,
+biblatex,dictionaryEntry,inreference,FALSE,TRUE,
+biblatex,document,misc,TRUE,TRUE,
+biblatex,document,legal,TRUE,TRUE,
+biblatex,document,periodical,TRUE,TRUE,
+biblatex,email,letter,FALSE,TRUE,
+biblatex,encyclopediaArticle,inreference,TRUE,TRUE,
+biblatex,film,movie,TRUE,TRUE,
+biblatex,forumPost,online,FALSE,TRUE,
+biblatex,hearing,legal,FALSE,TRUE,
+biblatex,instantMessage,misc,FALSE,TRUE,
+biblatex,interview,misc,FALSE,TRUE,
+biblatex,letter,letter,TRUE,TRUE,
+biblatex,manuscript,unpublished,TRUE,TRUE,
+biblatex,map,misc,FALSE,TRUE,
+biblatex,patent,patent,TRUE,TRUE,
+biblatex,podcast,audio,FALSE,TRUE,
+biblatex,preprint,online,FALSE,TRUE,
+biblatex,presentation,unpublished,FALSE,TRUE,
+biblatex,radioBroadcast,audio,FALSE,TRUE,
+biblatex,report,report,TRUE,TRUE,
+biblatex,report,techreport,TRUE,TRUE,
+biblatex,standard,standard,TRUE,TRUE,
+biblatex,statute,legislation,TRUE,TRUE,
+biblatex,thesis,thesis,TRUE,TRUE,
+biblatex,thesis,phdthesis,TRUE,TRUE,
+biblatex,thesis,mastersthesis,TRUE,TRUE,
+biblatex,tvBroadcast,video,FALSE,TRUE,
+biblatex,videoRecording,video,TRUE,TRUE,
+biblatex,webpage,online,TRUE,TRUE,
+biblatex,webpage,electronic,TRUE,TRUE,
+biblatex,webpage,www,TRUE,TRUE,
+biblatex,annotation,,FALSE,FALSE,not a reference
+biblatex,attachment,,FALSE,FALSE,not a reference
+biblatex,note,,FALSE,FALSE,not a reference

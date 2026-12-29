@@ -1,0 +1,17 @@
+format,role,tag,read,write,note
+ris,primary,AU,TRUE,TRUE,main role of the item type (author or director)
+ris,primary,A1,TRUE,FALSE,
+ris,editor,A2,TRUE,TRUE,
+ris,editor,ED,TRUE,FALSE,
+ris,seriesEditor,A3,TRUE,TRUE,
+ris,translator,A4,TRUE,TRUE,
+nbib,primary,FAU,TRUE,FALSE,
+nbib,primary,CN,TRUE,FALSE,institution
+nbib,editor,FED,TRUE,FALSE,
+bibtex,primary,author,TRUE,TRUE,main role of the item type (author or director)
+bibtex,editor,editor,TRUE,TRUE,
+bibtex,translator,translator,TRUE,TRUE,
+biblatex,primary,author,TRUE,TRUE,main role of the item type (author or director)
+biblatex,editor,editor,TRUE,TRUE,
+biblatex,translator,translator,TRUE,TRUE,
+biblatex,bookAuthor,bookauthor,TRUE,TRUE,
