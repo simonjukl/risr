@@ -25,7 +25,8 @@ that an edit or a conversion did only what you wanted.
 \details{
 Records are paired by their identifiers and titles, so their order does not
 matter. Records that \code{\link[=merge_refs]{merge_refs()}} stored in \code{merged_from} do not count as
-lost. The columns \code{source_file}, \code{merged_from} and \code{article} are not compared.
+lost. Columns that you have added are compared too, unless they are lists. The
+columns \code{source_file}, \code{merged_from} and \code{article} are not compared.
 }
 \examples{
 before <- tibble::tibble(title = "Planning", doi = "10.1000/1", volume = "3")

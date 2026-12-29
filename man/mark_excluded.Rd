@@ -33,7 +33,8 @@ filter(refs, !is.na(excluded)) # excluded, with the reason
 
 An article is excluded for its language only when no database lists it in one
 of the accepted languages. All the records in \code{merged_from} are therefore
-checked too. Articles with an unknown language stay.
+checked too, so use this after \code{\link[=merge_refs]{merge_refs()}}. Articles with an unknown
+language stay.
 }
 \examples{
 refs <- tibble::tibble(

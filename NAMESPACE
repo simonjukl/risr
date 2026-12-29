@@ -25,6 +25,7 @@ import(dplyr)
 import(stringr)
 importFrom(purrr,
   discard,
+  keep,
   list_c,
   list_rbind,
   map,

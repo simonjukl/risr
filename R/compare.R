@@ -5,7 +5,8 @@
 #'
 #' Records are paired by their identifiers and titles, so their order does not
 #' matter. Records that [merge_refs()] stored in `merged_from` do not count as
-#' lost. The columns `source_file`, `merged_from` and `article` are not compared.
+#' lost. Columns that you have added are compared too, unless they are lists. The
+#' columns `source_file`, `merged_from` and `article` are not compared.
 #'
 #' @param before,after Tables of records, see [read_refs()].
 #'
@@ -37,10 +38,10 @@ compare_refs <- function(before, after) {
 }
 
 compare_pairs <- function(before, after, pairs) {
-  old <- long_values(before) |>
+  old <- long_values(before, extra_columns(before)) |>
     inner_join(pairs, join_by("record" == "record_before"), keep = TRUE) |>
     rename(before = "value")
-  new <- long_values(after) |>
+  new <- long_values(after, extra_columns(after)) |>
     inner_join(pairs, join_by("record" == "record_after"), keep = TRUE) |>
     rename(after = "value")
 
@@ -82,12 +83,15 @@ whole_records <- function(refs, rows, change) {
   )
 }
 
-# One row per value. Creators are one value, because their order matters.
-long_values <- function(refs) {
+# One row per value. Creators are one value, because their order matters. `extra`
+# are names of columns out of the data model.
+long_values <- function(refs, extra = character()) {
+  extra <- discard(extra, \(column) is.list(refs[[column]]))
   refs <- mutate(refs, record = row_number())
 
   text <- refs |>
-    select("record", all_of(text_columns())) |>
+    select("record", all_of(c(text_columns(), extra))) |>
+    mutate(across(all_of(extra), as.character)) |>
     pivot_longer(!"record", names_to = "field", values_drop_na = TRUE)
 
   creators <- stack_records(refs$creators) |>

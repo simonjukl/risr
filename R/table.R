@@ -13,6 +13,13 @@ text_columns <- function() c("item_type", "source_type", field_names)
 # Several values of these fields are joined, as Zotero has one field for them.
 joined_fields <- c("issn", "isbn", "language")
 
+# Columns that the user or functions such as mark_excluded() have added.
+extra_columns <- function(refs) {
+  setdiff(names(refs), c(
+    text_columns(), "creators", "tags", "other", "source_file", "merged_from", "article"
+  ))
+}
+
 # Add missing columns and unify missing values, so that the other functions work
 # also with tables that the user has changed or created.
 complete_refs <- function(refs, call = rlang::caller_env()) {

@@ -45,3 +45,13 @@ test_that("the order of authors matters", {
 
   expect_equal(compare_refs(before, after)$field, "creators")
 })
+
+test_that("columns added by the user are compared", {
+  before <- tibble::tibble(title = c("One", "Two"), excluded = c("language", NA), mine = 1:2)
+  after <- tibble::tibble(title = c("One", "Two"), mine = c(1, 3))
+  result <- compare_refs(before, after)
+
+  expect_equal(result$field, c("excluded", "mine"))
+  expect_equal(result$change, c("lost", "changed"))
+  expect_equal(nrow(compare_refs(before, before)), 0)
+})

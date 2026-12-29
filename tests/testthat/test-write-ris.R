@@ -92,3 +92,11 @@ test_that("the original file is not overwritten by accident", {
   expect_error(write_refs(refs, "refs.docx"), "extension")
   expect_error(write_refs(dplyr::mutate(refs, item_type = "CONF"), tempfile(fileext = ".ris")), "CONF")
 })
+
+test_that("columns that cannot be written are reported", {
+  file <- withr::local_tempfile(fileext = ".ris")
+  refs <- tibble::tibble(title = c("One", "Two"), excluded = c("language", NA), article = 1:2)
+
+  expect_warning(write_refs(refs, file), "excluded")
+  expect_no_warning(write_refs(dplyr::filter(refs, is.na(excluded)), file))
+})

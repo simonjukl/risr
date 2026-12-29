@@ -26,8 +26,9 @@ ignores.
 }
 \details{
 After writing, the text is read back and compared with \code{refs}. If something
-could not be stored, a warning says what. The columns \code{source_file} and
-\code{merged_from} are not written, use \code{\link[=saveRDS]{saveRDS()}} to keep everything.
+could not be stored, a warning says what. The columns \code{source_file},
+\code{merged_from} and \code{article} are not written, and neither are columns that you
+have added, such as \code{excluded}. Use \code{\link[=saveRDS]{saveRDS()}} to keep everything.
 }
 \examples{
 refs <- tibble::tibble(item_type = "journalArticle", title = "Planning")

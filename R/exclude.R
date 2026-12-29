@@ -11,7 +11,8 @@
 #'
 #' An article is excluded for its language only when no database lists it in one
 #' of the accepted languages. All the records in `merged_from` are therefore
-#' checked too. Articles with an unknown language stay.
+#' checked too, so use this after [merge_refs()]. Articles with an unknown
+#' language stay.
 #'
 #' @param refs Table of records, see [read_refs()].
 #' @param languages Codes of accepted languages, such as `c("en", "cs")`.
