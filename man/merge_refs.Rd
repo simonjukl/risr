@@ -4,10 +4,17 @@
 \alias{merge_refs}
 \title{Merge records of the same article}
 \usage{
-merge_refs(refs, sources = c("pubmed", "psycinfo", "scopus", "wos", "asu"))
+merge_refs(
+  refs,
+  decisions = NULL,
+  sources = c("pubmed", "psycinfo", "scopus", "wos", "asu")
+)
 }
 \arguments{
 \item{refs}{Table of records with the column \code{article}.}
+
+\item{decisions}{Decisions about uncertain duplicates from \code{\link[=uncertain_refs]{uncertain_refs()}},
+or a path to a \code{.csv} file with them.}
 
 \item{sources}{Databases from the most to the least reliable, as in the tags
 \verb{src:}. Academic Search Ultimate is last, because it often gives pages of

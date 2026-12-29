@@ -12,6 +12,8 @@
 #' Pages always come from one record, and so do the title and language.
 #'
 #' @param refs Table of records with the column `article`.
+#' @param decisions Decisions about uncertain duplicates from [uncertain_refs()],
+#'   or a path to a `.csv` file with them.
 #' @param sources Databases from the most to the least reliable, as in the tags
 #'   `src:`. Academic Search Ultimate is last, because it often gives pages of
 #'   the PDF (1-10) instead of the article number.
@@ -30,12 +32,16 @@
 #' refs |>
 #'   match_refs() |>
 #'   merge_refs()
-merge_refs <- function(refs, sources = c("pubmed", "psycinfo", "scopus", "wos", "asu")) {
-  if (is.null(refs[["article"]])) {
-    abort("`refs` must have the column `article`. Run `match_refs()` first.")
-  }
+merge_refs <- function(refs, decisions = NULL,
+                       sources = c("pubmed", "psycinfo", "scopus", "wos", "asu")) {
+  check_article(refs)
+  decisions <- read_if_path(decisions)
 
   complete <- complete_refs(refs)
+  if (!is.null(decisions)) {
+    check_decisions(decisions)
+    complete$article <- apply_decisions(refs$article, complete, decisions)
+  }
   complete$merged_from <- refs[["merged_from"]] %||% rep(list(NULL), nrow(refs))
   ranked <- complete |>
     mutate(
@@ -55,7 +61,7 @@ merge_refs <- function(refs, sources = c("pubmed", "psycinfo", "scopus", "wos", 
   helpers <- c("article", "source_order", "row", "size", "titled")
 
   bind_rows(ranked[is_single, ], merged) |>
-    arrange(match(.data$article, unique(refs$article))) |>
+    arrange(match(.data$article, unique(complete$article))) |>
     select(!any_of(helpers)) |>
     # Columns that only make the table complete are not needed in the result.
     select(any_of(names(refs)), where(has_values), "merged_from")
