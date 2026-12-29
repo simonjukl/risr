@@ -111,3 +111,18 @@ original_records <- function(group) {
   plain <- select(group[!is_merged, ], !c("article", "merged_from"))
   bind_rows(plain, list_rbind(group$merged_from[is_merged]))
 }
+
+# The opposite of merging. Records that were not merged stay as they are, `record`
+# is the number of the merged record.
+numbered_originals <- function(refs) {
+  merged <- refs[["merged_from"]] %||% rep(list(NULL), nrow(refs))
+  is_merged <- !map_lgl(merged, is.null)
+  numbered <- mutate(refs, record = row_number())
+
+  bind_rows(
+    numbered[!is_merged, setdiff(names(numbered), "merged_from")],
+    list_rbind(map2(merged[is_merged], which(is_merged), \(x, i) mutate(x, record = i)))
+  ) |>
+    complete_refs() |>
+    arrange(.data$record)
+}
