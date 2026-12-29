@@ -1,0 +1,81 @@
+refs <- match_refs(tibble::tibble(
+  title = c("Towers", "Towers", "Towers", "Hanoi", "Hanoi"),
+  date = c("2018", "2019", "2020", "2001", "2002"),
+  archive_location = as.character(1:5), tags = list("src:wos")
+))
+decisions <- uncertain_refs(refs)
+
+test_that("a group can be decided at once or by parts", {
+  decide <- \(...) decide_group(decisions, 1, ...)$decision[1:3]
+
+  expect_equal(decide("same"), c("a", "a", "a"))
+  expect_equal(decide("different"), c("a", "b", "c"))
+  expect_equal(decide("unknown"), rep("?", 3))
+  # The third article is left alone, so it is different.
+  expect_equal(decide("same", c(1, 2)), c("a", "a", "b"))
+})
+
+test_that("a larger group is decided step by step", {
+  large <- tibble::tibble(group = 1L, decision = NA_character_, ids = letters[1:5])
+  first <- decide_group(large, 1, "same", c(1, 3))
+  expect_equal(first$decision, c("a", NA, "a", NA, NA))
+  expect_equal(decide_group(first, 1, "different")$decision, c("a", "b", "a", "c", "d"))
+  expect_equal(decide_group(first, 1, "same", 4:5)$decision, c("a", "c", "a", "b", "b"))
+})
+
+test_that("a decided group starts again", {
+  done <- decide_group(decisions, 1, "different")
+  expect_equal(decide_group(done, 1, "same")$decision[1:3], rep("a", 3))
+})
+
+test_that("the next undecided group is found", {
+  first <- decide_group(decisions, 1, "same")
+  second <- decide_group(decisions, 2, "same")
+  expect_equal(next_group(first, 1), 2)
+  expect_equal(next_group(second, 2), 1)
+  expect_equal(next_group(decide_group(first, 2, "same"), 2), NA_integer_)
+})
+
+test_that("decisions from another search stay in the file", {
+  previous <- tibble::tibble(
+    group = c(1L, 5L, 5L), decision = "a", ids = c("wos:1", "wos:98", "wos:99")
+  )
+  expect_equal(unused_decisions(decisions, previous)$ids, c("wos:98", "wos:99"))
+  expect_equal(unused_decisions(decisions, previous)$group, c(3, 3))
+})
+
+test_that("a file that cannot be saved does not stop the app", {
+  skip_if_not_installed("shiny")
+  missing_folder <- file.path(withr::local_tempdir(), "missing", "decisions.csv")
+
+  shiny::testServer(review_refs(refs, missing_folder), {
+    session$setInputs(action = list(type = "same", rows = list()))
+    expect_equal(state$group, 2)
+    expect_equal(state$decisions$decision[1:3], rep("a", 3))
+  })
+})
+
+test_that("the app saves every decision and continues where it ended", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  act <- \(session, type, rows = list()) session$setInputs(action = list(type = type, rows = rows))
+
+  shiny::testServer(review_refs(refs, file), {
+    expect_equal(state$group, 1)
+    act(session, "same", list("1", "2"))
+    expect_equal(read_decisions(file)$decision[1:3], c("a", "a", "b"))
+    expect_equal(state$group, 2)
+    act(session, "back")
+    expect_equal(state$group, 1)
+    act(session, "different")
+    expect_equal(state$group, 2)
+  })
+  shiny::testServer(review_refs(refs, file), {
+    expect_equal(state$group, 2)
+    act(session, "same")
+    expect_true(is.na(state$group))
+  })
+
+  expect_equal(nrow(merge_refs(refs, file)), 4)
+  expect_error(review_refs(refs[4, ], file), "no uncertain")
+})
