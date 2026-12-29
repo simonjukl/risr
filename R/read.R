@@ -79,7 +79,8 @@ parse_refs <- function(lines, format, file) {
   switch(
     format,
     ris = parse_ris(lines, file),
-    nbib = parse_nbib(lines, file)
+    nbib = parse_nbib(lines, file),
+    bib = parse_bib(lines, file)
   )
 }
 

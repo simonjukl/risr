@@ -37,7 +37,7 @@ write_refs <- function(refs, file, dialect = c("biblatex", "bibtex"), overwrite 
   }
 
   complete <- complete_refs(refs) |> complete_types()
-  lines <- switch(extension, ris = write_ris(complete))
+  lines <- switch(extension, ris = write_ris(complete), bib = write_bib(complete, dialect))
   text <- str_c(lines, "\n", collapse = "")
 
   # Binary mode keeps the same line endings on all systems.
@@ -78,10 +78,11 @@ choose_type <- function(refs, format) {
 
 # Text fields in a long table with the tag they have in the file. The tag is
 # missing when the format has none, or when it would be read as another field.
-find_tags <- function(refs, format) {
-  map <- filter(field_map, .data$format == .env$format)
-  writable <- filter(map, .data$write)
-  readable <- filter(map, .data$read) |> distinct(.data$item_type, .data$tag, .keep_all = TRUE)
+# Both dialects of .bib are read together, so `read_formats` can have more formats.
+find_tags <- function(refs, format, read_formats = format) {
+  writable <- filter(field_map, .data$format == .env$format, .data$write)
+  readable <- filter(field_map, .data$format %in% read_formats, .data$read) |>
+    distinct(.data$item_type, .data$tag, .keep_all = TRUE)
   shared <- writable |>
     distinct(.data$tag, .data$field) |>
     filter(n() > 1, all(.data$field %in% shared_fields), .by = "tag")
