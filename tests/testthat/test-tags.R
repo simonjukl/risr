@@ -42,3 +42,22 @@ test_that("the example from the documentation replaces database keywords", {
 
   expect_equal(read_refs(file)$tags, list(c("src:scopus", "q:A")))
 })
+
+test_that("variants of a tag are joined", {
+  refs <- tibble::tibble(tags = list(c("TOL", "Tower of London", "x"), "tower of london test", NULL))
+
+  expect_equal(
+    rename_tags(refs, "tower of london" = c("tol", "Tower of London test"), ignore_case = TRUE)$tags,
+    list(c("tower of london", "x"), "tower of london", character())
+  )
+  expect_equal(rename_tags(refs, "tower" = "TOL")$tags[[1]], c("tower", "Tower of London", "x"))
+  expect_error(rename_tags(refs, "TOL"), "new names")
+  expect_error(rename_tags(refs, "a" = "TOL", "b" = "TOL"), "two new names")
+})
+
+test_that("tags with a prefix are copied to a column", {
+  refs <- tibble::tibble(tags = list(c("src:wos", "src:asu", "q:A"), "not src:x", NULL))
+  expect_equal(tags_to_column(refs, "src:")$src, c("wos; asu", NA, NA))
+  expect_equal(tags_to_column(refs, "q:", "query")$query, c("A", NA, NA))
+  expect_error(tags_to_column(refs, "tags:"), "already")
+})

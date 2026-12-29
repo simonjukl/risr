@@ -73,3 +73,60 @@ change_tags <- function(refs, change) {
   refs$tags <- map(old, \(x) change(as.character(x)))
   refs
 }
+
+#' Rename tags or turn them into a column
+#'
+#' `rename_tags()` renames tags, for example to join their variants. Tags that
+#' become the same are kept only once. `tags_to_column()` copies the tags with a
+#' prefix, such as `src:`, to a column of the same name.
+#'
+#' @param refs Table of records, see [read_refs()].
+#' @param ... New names with the old ones, such as
+#'   `"tower of london" = c("Tower of London test", "TOL")`.
+#' @param ignore_case Find the old names in any case? The new name then also
+#'   replaces its own variants, such as `Tower of London`.
+#' @param prefix Prefix of the tags with the colon.
+#' @param column Name of the new column, by default the prefix without the colon.
+#'
+#' @return `refs` with renamed tags, or with a new text column. More tags of one
+#'   record are separated by `"; "`, a record without them has `NA`.
+#' @export
+#' @examples
+#' refs <- tibble::tibble(tags = list(c("TOL", "src:wos"), c("Tower of London", "src:scopus")))
+#'
+#' refs |>
+#'   rename_tags("tower of london" = "TOL", ignore_case = TRUE) |>
+#'   count_tags()
+#'
+#' tags_to_column(refs, "src:")
+rename_tags <- function(refs, ..., ignore_case = FALSE) {
+  renamed <- rlang::list2(...)
+  if (length(renamed) == 0 || !rlang::is_named(renamed) || !all(map_lgl(renamed, is.character))) {
+    abort("Use new names with the old ones, such as `\"new\" = c(\"old\", \"older\")`.")
+  }
+  if (ignore_case) {
+    renamed <- map2(renamed, names(renamed), c)
+  }
+  unify <- if (ignore_case) str_to_lower else identity
+  old <- unify(unlist(renamed, use.names = FALSE))
+  new <- rep(names(renamed), lengths(renamed))
+  if (n_distinct(old, new) > n_distinct(old)) {
+    abort("One old tag cannot have two new names.")
+  }
+
+  change_tags(refs, \(tags) unique(coalesce(new[match(unify(tags), old)], tags)))
+}
+
+#' @rdname rename_tags
+#' @export
+tags_to_column <- function(refs, prefix, column = str_remove(prefix, ":$")) {
+  if (column %in% names(refs)) {
+    abort(str_c("`refs` already have the column `", column, "`. Choose another `column`."))
+  }
+  tags <- refs[["tags"]] %||% rep(list(character()), nrow(refs))
+  refs[[column]] <- map_chr(tags, \(x) {
+    found <- as.character(x)[str_starts(x, fixed(prefix))]
+    if (length(found) == 0) NA else str_flatten(str_sub(found, str_length(prefix) + 1), "; ")
+  })
+  refs
+}
