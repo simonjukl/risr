@@ -38,6 +38,12 @@ the column \code{merged_from}.
 
 Pages always come from one record, and so do the title and language.
 
+A published article always goes before its preprint, whatever the database. What
+describes only the preprint, such as its DOI, date, publication or PMID, is not
+used even when the published record does not have it. The abstract, creators and
+other fields can still be filled in from the preprint. Preprints are recognised by
+the type, the DOI or the name of the server, such as bioRxiv or PsyArXiv.
+
 The type \code{document} means that the database did not know a better one, so it is
 used only when no other record has any. If some databases have a conference
 paper and the others a journal article, the article is used. Different types

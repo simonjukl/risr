@@ -121,7 +121,7 @@ Some records have the same title but may be different articles, for example an e
 matched |> review_refs("decisions.csv")
 ```
 
-Then merge each article into one record. Missing values are filled in from the other databases and the original records stay in the column `merged_from`:
+Then merge each article into one record. Missing values are filled in from the other databases and the original records stay in the column `merged_from`. A published article goes before its preprint:
 
 ```r
 unique_refs <- matched |> merge_refs("decisions.csv")

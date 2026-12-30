@@ -29,7 +29,7 @@ to the first group without a decision.
 The file is created before the app starts, so \code{\link[=merge_refs]{merge_refs()}} can use it even when
 nothing was decided. Articles without a decision stay apart.\tabular{lll}{
    button \tab key \tab meaning \cr
-   Same \tab \code{s} \tab the ticked articles are the same, or all if none is ticked \cr
+   Same \tab \code{s} \tab the ticked articles are the same, or all without a decision if none is ticked \cr
    Different \tab \code{d} \tab all the remaining articles are different \cr
    Don't know \tab \code{n} \tab the remaining articles stay apart, as \verb{?} \cr
    Back \tab \code{b} \tab return to the previous group \cr
@@ -41,6 +41,9 @@ nothing was decided. Articles without a decision stay apart.\tabular{lll}{
 The list on the left shows all groups, those with a tick are decided. Click a
 group to go to it. Articles can be ticked also by the keys \code{1} to \code{9}. A decided group can be
 decided again, the new decision replaces the old one.
+
+Same needs at least two articles. With only one ticked nothing is saved and the app
+asks for the other ones. Tick also an article that has a letter to add others to it.
 
 The width of the list and of the columns can be changed by dragging their right
 edge, a double click resets it. Drag the name of a field to change the order of

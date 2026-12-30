@@ -68,8 +68,8 @@ ris,note,,FALSE,FALSE,not a reference
 nbib,preprint,Preprint,TRUE,FALSE,
 nbib,bookSection,Book Chapter,TRUE,FALSE,
 nbib,book,Book,TRUE,FALSE,
-nbib,dataset,Dataset,TRUE,FALSE,
 nbib,journalArticle,Journal Article,TRUE,FALSE,
+nbib,dataset,Dataset,TRUE,FALSE,
 nbib,annotation,,FALSE,FALSE,not a reference
 nbib,artwork,,FALSE,FALSE,no counterpart
 nbib,attachment,,FALSE,FALSE,not a reference

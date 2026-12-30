@@ -58,3 +58,17 @@ test_that("only dates that lose nothing are converted", {
     c("2003-07-31", "2003-07", "2024-11-01", "1999-05-06", NA, NA, NA)
   )
 })
+
+test_that("an article about data is an article and a preprint stays a preprint", {
+  read_types <- function(...) {
+    types <- paste0("PT  - ", c(...))
+    read_test("PMID- 1", "TI  - Towers", types, "JT  - Journal of Towers", ext = ".nbib")
+  }
+  paper <- read_types("Dataset", "Journal Article", "Research Support, N.I.H., Extramural")
+  expect_equal(paper$item_type, "journalArticle")
+  expect_equal(paper$source_type, "Dataset; Journal Article; Research Support, N.I.H., Extramural")
+
+  expect_equal(read_types("Journal Article", "Preprint")$item_type, "preprint")
+  expect_equal(read_types("Dataset", "Journal Article", "Preprint")$item_type, "preprint")
+  expect_equal(read_types("Dataset")$item_type, "dataset")
+})

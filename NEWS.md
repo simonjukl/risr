@@ -1,3 +1,9 @@
+# risr 0.4.2
+
+* PubMed records with both types `Journal Article` and `Dataset` are read as journal articles. Preprints stay preprints.
+* `merge_refs()` always uses the published article instead of its preprint. The DOI, date, publication and other data of the preprint are not mixed into it.
+* `review_refs()` does not save Same when only one article is ticked, before it was saved as different. An article can be added to those that already have a decision by ticking both.
+
 # risr 0.4.1
 
 * `review_refs()` and `review_values()` create their file before the app starts, so `merge_refs()` and `apply_values()` can use it even when nothing was decided. An existing file is not changed.

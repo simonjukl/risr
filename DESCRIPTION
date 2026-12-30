@@ -1,6 +1,6 @@
 Package: risr
 Title: Read, Convert, Deduplicate and Write Citation Data
-Version: 0.4.1
+Version: 0.4.2
 Authors@R: 
     person("Šimon", "Jukl", , "simonjukl@protonmail.com", role = c("aut", "cre", "cph"))
 Description: Reads citation data exported from bibliographic databases

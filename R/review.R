@@ -10,7 +10,7 @@
 #'
 #' | button | key | meaning |
 #' | --- | --- | --- |
-#' | Same | `s` | the ticked articles are the same, or all if none is ticked |
+#' | Same | `s` | the ticked articles are the same, or all without a decision if none is ticked |
 #' | Different | `d` | all the remaining articles are different |
 #' | Don't know | `n` | the remaining articles stay apart, as `?` |
 #' | Back | `b` | return to the previous group |
@@ -20,6 +20,9 @@
 #' The list on the left shows all groups, those with a tick are decided. Click a
 #' group to go to it. Articles can be ticked also by the keys `1` to `9`. A decided group can be
 #' decided again, the new decision replaces the old one.
+#'
+#' Same needs at least two articles. With only one ticked nothing is saved and the app
+#' asks for the other ones. Tick also an article that has a letter to add others to it.
 #'
 #' The width of the list and of the columns can be changed by dragging their right
 #' edge, a double click resets it. Drag the name of a field to change the order of
@@ -92,22 +95,31 @@ decide_group <- function(decisions, group, action, ticked = integer()) {
   }
 
   open <- which(is.na(current))
-  chosen <- if (length(ticked) == 0) open else intersect(ticked, open)
-  free <- setdiff(decision_labels, current)
   if (action == "same") {
-    current[chosen] <- free[1]
+    chosen <- if (length(ticked) == 0) open else ticked
+    # Articles that were already the same as a ticked one stay the same.
+    old <- setdiff(current[chosen], c(NA, "?"))
+    label <- c(old, setdiff(decision_labels, current))[1]
+    current[union(chosen, which(current %in% old))] <- label
     # The last article cannot be the same as any other.
     if (sum(is.na(current)) == 1) {
-      current[is.na(current)] <- free[2]
+      current[is.na(current)] <- setdiff(decision_labels, current)[1]
     }
   } else if (action == "different") {
-    current[open] <- free[seq_along(open)]
+    current[open] <- setdiff(decision_labels, current)[seq_along(open)]
   } else if (action == "unknown") {
     current[open] <- "?"
   }
 
   decisions$decision[in_group] <- current
   decisions
+}
+
+# One article cannot be the same as nothing.
+is_enough <- function(decisions, group, ticked) {
+  current <- decisions$decision[decisions$group == group]
+  n_open <- if (anyNA(current)) sum(is.na(current)) else length(current)
+  (if (length(ticked) == 0) n_open else length(ticked)) > 1
 }
 
 is_decided <- function(decisions) {
@@ -146,6 +158,13 @@ review_server <- function(decisions, details, unused, file) {
       } else if (!is.na(group)) {
         # The app sends numbers of rows as texts.
         ticked <- as.integer(unlist(input$action$rows))
+        if (action == "same" && !is_enough(current(), group, ticked)) {
+          shiny::showNotification(
+            "Nothing was saved. Tick at least two articles that are the same.",
+            type = "warning"
+          )
+          return()
+        }
         current(decide_group(current(), group, action, ticked))
         save_file(write_decisions(bind_rows(current(), unused), file), file)
         if (is_decided(current())[group]) {

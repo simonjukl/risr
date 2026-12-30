@@ -11,6 +11,12 @@
 #'
 #' Pages always come from one record, and so do the title and language.
 #'
+#' A published article always goes before its preprint, whatever the database. What
+#' describes only the preprint, such as its DOI, date, publication or PMID, is not
+#' used even when the published record does not have it. The abstract, creators and
+#' other fields can still be filled in from the preprint. Preprints are recognised by
+#' the type, the DOI or the name of the server, such as bioRxiv or PsyArXiv.
+#'
 #' The type `document` means that the database did not know a better one, so it is
 #' used only when no other record has any. If some databases have a conference
 #' paper and the others a journal article, the article is used. Different types
@@ -51,33 +57,69 @@ merge_refs <- function(refs, decisions = NULL,
   ranked <- complete |>
     mutate(
       source_order = coalesce(match(find_source(complete), sources), length(sources) + 1L),
-      row = row_number()
+      row = row_number(),
+      is_preprint = is_preprint(complete)
     ) |>
-    arrange(.data$article, is.na(.data$abstract_note), .data$source_order, .data$row) |>
+    # Preprints of articles that have also a published record.
+    mutate(is_replaced = .data$is_preprint & !all(.data$is_preprint), .by = "article") |>
+    arrange(
+      .data$article, .data$is_replaced, is.na(.data$abstract_note), .data$source_order, .data$row
+    ) |>
     mutate(
       size = n(),
       # Rank of the record that gives both the title and its language.
-      titled = coalesce(which(!is.na(.data$title) & !is.na(.data$language))[1], 1L),
-      typed = best_type(.data$item_type),
+      titled = coalesce(
+        which(!is.na(.data$title) & !is.na(.data$language) & !.data$is_replaced)[1], 1L
+      ),
+      typed = best_type(.data$item_type, .data$is_replaced),
       .by = "article"
     )
 
   is_single <- ranked$size == 1
   merged <- merge_groups(ranked[!is_single, ])
-  helpers <- c("article", "source_order", "row", "size", "titled", "typed")
 
   bind_rows(ranked[is_single, ], merged) |>
     arrange(match(.data$article, unique(complete$article))) |>
-    select(!any_of(helpers)) |>
+    select(!any_of(c("article", rank_columns))) |>
     # Columns that only make the table complete are not needed in the result.
     select(any_of(names(refs)), where(has_values), "merged_from")
 }
 
+# Columns that merge_refs() adds only for itself.
+rank_columns <- c(
+  "source_order", "row", "is_preprint", "is_replaced", "size", "titled", "typed"
+)
+
+# Other databases than PubMed often have preprints as journal articles. Cold Spring
+# Harbor has the same prefix for its journals, but only preprints have numbers.
+is_preprint <- function(refs) {
+  doi <- str_c(
+    "10\\.(1101|64898)/[0-9.]+(v\\d+)?$|10\\.48550/|10\\.21203/rs|10\\.2139/ssrn|",
+    "10\\.(31234|31219|31235|35542)/|10\\.20944/preprints|10\\.26434/chemrxiv|10\\.36227/techrxiv"
+  )
+  server <- "\\b\\w*rxiv\\b|^research square|^ssrn\\b"
+  refs$item_type %in% "preprint" |
+    coalesce(str_detect(refs$doi, regex(doi, ignore_case = TRUE)), FALSE) |
+    coalesce(str_detect(refs$publication_title, regex(server, ignore_case = TRUE)), FALSE)
+}
+
+# These say where and when one version was published, so they are not mixed.
+version_fields <- c(
+  "date", "publication_title", "journal_abbreviation", "volume", "issue", "pages",
+  "num_pages", "number", "section", "edition", "series", "series_number", "series_title",
+  "version_number", "status", "type", "publisher", "place", "doi", "url", "issn", "isbn",
+  "pmid", "pmcid", "archive", "archive_location", "library_catalog", "access_date", "rights"
+)
+
 # Which of the records gives the type.
-best_type <- function(types) {
+best_type <- function(types, is_replaced = FALSE) {
   known <- which(!types %in% c("document", NA))
+  published <- which(!types %in% c("document", NA) & !is_replaced)
+  if (length(published) > 0) {
+    known <- published
+  }
   if (setequal(types[known], c("journalArticle", "conferencePaper"))) {
-    return(match("journalArticle", types))
+    return(known[match("journalArticle", types[known])])
   }
   c(known, which(!is.na(types)), 1L)[1]
 }
@@ -92,12 +134,13 @@ merge_groups <- function(ranked) {
   }
 
   originals <- ranked |>
-    select(!c("source_order", "row", "size", "titled", "typed"))
+    select(!all_of(rank_columns))
   special <- c("item_type", "source_type", "title", "language", "source_file", "creators", "tags", "other", "merged_from")
   plain <- setdiff(names(originals), c("article", special))
 
   fill_text <- \(x, from) coalesce(x[from], first(x, na_rm = TRUE))
   merged <- ranked |>
+    mutate(across(all_of(version_fields), \(x) replace(x, .data$is_replaced, NA))) |>
     summarise(
       # The type and its original name describe the same record.
       across(c("item_type", "source_type"), \(x) x[.data$typed[1]]),

@@ -23,6 +23,34 @@ test_that("a larger group is decided step by step", {
   expect_equal(decide_group(first, 1, "same", 4:5)$decision, c("a", "c", "a", "b", "b"))
 })
 
+test_that("one ticked article is not saved as different", {
+  expect_false(is_enough(decisions, 1, 2))
+  expect_true(is_enough(decisions, 1, c(1, 2)))
+  expect_true(is_enough(decisions, 1, integer()))
+  # Only one is left without a decision, so it is not clear what it is the same as.
+  partly <- dplyr::mutate(decisions[1:3, ], decision = c("a", "b", NA))
+  expect_false(is_enough(partly, 1, integer()))
+
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  shiny::testServer(review_refs(refs, file), {
+    session$setInputs(action = list(type = "same", rows = list("2")))
+    expect_equal(state$group, 1)
+    expect_true(all(is.na(read_decisions(file)$decision)))
+    session$setInputs(action = list(type = "same", rows = list("2", "3")))
+    expect_equal(read_decisions(file)$decision[1:3], c("b", "a", "a"))
+  })
+})
+
+test_that("an article can be added to those that are already the same", {
+  partly <- tibble::tibble(group = 1L, decision = c("a", "a", "b", NA, NA), ids = letters[1:5])
+  decide <- \(ticked) decide_group(partly, 1, "same", ticked)$decision
+  expect_equal(decide(c(1, 4)), c("a", "a", "b", "a", "c"))
+  # Both ticked articles bring those that are the same as them.
+  expect_equal(decide(c(2, 3)), c("a", "a", "a", NA, NA))
+  expect_equal(decide(4:5), c("a", "a", "b", "c", "c"))
+})
+
 test_that("a decided group starts again", {
   done <- decide_group(decisions, 1, "different")
   expect_equal(decide_group(done, 1, "same")$decision[1:3], rep("a", 3))
