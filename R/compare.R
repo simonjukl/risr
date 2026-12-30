@@ -140,10 +140,9 @@ merged_keys <- function(merged) {
   if (nrow(originals) == 0) character() else record_key(complete_refs(originals))
 }
 
-# From the most to the least reliable way to recognise the same record. Records
-# with the same key are paired in the order of the table.
-pair_records <- function(before, after) {
-  keys <- list(
+# From the most to the least reliable way to recognise the same record.
+pair_keys <- function() {
+  list(
     record_key,
     \(refs) refs$pmid,
     \(refs) str_c(refs$archive, refs$archive_location, sep = "|"),
@@ -152,9 +151,12 @@ pair_records <- function(before, after) {
     \(refs) clean_text(refs$title),
     \(refs) refs$doi
   )
+}
 
+# Records with the same key are paired in the order of the table.
+pair_records <- function(before, after) {
   no_pairs <- tibble(record_before = integer(), record_after = integer())
-  reduce(keys, .init = no_pairs, \(pairs, key) {
+  reduce(pair_keys(), .init = no_pairs, \(pairs, key) {
     new_pairs <- inner_join(
       unpaired(before, key, pairs$record_before),
       unpaired(after, key, pairs$record_after),

@@ -52,6 +52,7 @@ install.packages(c("shiny", "ggplot2"))
 | `has_tag()` | finds records with a tag, for use in `filter()` |
 | `count_tags()` | counts how many records have each tag |
 | `tags_to_column()` | turns tags with a prefix, such as `src:`, into a column |
+| `update_tags()` | adds tags from another copy of the records, such as an export from Zotero |
 | **Duplicates** | |
 | `match_refs()` | finds records of the same article and numbers the articles |
 | `uncertain_refs()` | lists articles that have the same title but may be different |
@@ -68,6 +69,7 @@ install.packages(c("shiny", "ggplot2"))
 | `has_language()` | finds records in the given languages, for use in `mark_excluded()` and `filter()` |
 | `check_refs()` | lists missing and suspicious values |
 | `prisma_counts()` | counts records for the PRISMA diagram |
+| `table_prisma()` | shows the counts in every phase for every database |
 | `count_sources()` | counts the articles of each database, and those that only it has |
 | `count_overlap()` | counts articles by the databases that found them |
 | `plot_overlap()` | draws how many articles each two databases share |
@@ -222,6 +224,27 @@ The result lists lost, added and changed values. It is empty when both tables ar
 ```r
 to_screen |> compare_refs(read_refs("to_screen.ris"))
 ```
+
+## Count the articles after the screening
+
+Give the articles that you exclude in Zotero a tag with the reason, such as `ex:abstract` or `ex:fulltext`, and export all screened articles to RIS. The export has the tags, but it does not know the duplicates and the articles excluded earlier, so add the tags to the original table:
+
+```r
+unique_refs <- unique_refs |>
+  update_tags(read_refs("screened.ris")) |>
+  mark_excluded(
+    abstract = has_tag(tags, "ex:abstract"),
+    fulltext = has_tag(tags, "ex:fulltext")
+  )
+```
+
+Then count the articles in every phase. Articles found by more databases are counted in each of them, but only once in `total`:
+
+```r
+unique_refs |> table_prisma(screening = c("abstract", "fulltext"))
+```
+
+Without `screening` the table ends with the articles to screen.
 
 ## Repeat the search later
 

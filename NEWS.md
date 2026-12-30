@@ -1,3 +1,8 @@
+# risr 0.4.0
+
+* `table_prisma()` counts articles in every phase of the search and screening, in total and for every database.
+* `update_tags()` adds tags from another copy of the records, such as an export from Zotero after the screening.
+
 # risr 0.3.0
 
 * `table_overlap()` returns the overlap of databases as a table for `knitr::kable()` and similar functions.

@@ -26,3 +26,27 @@ test_that("the contribution of databases is counted with and without tags", {
   detected <- dplyr::mutate(refs, tags = NULL, archive = c("Scopus", "Other", "Other", "Other"))
   expect_equal(count_sources(merge_refs(match_refs(detected)))$n, c(3, 1))
 })
+
+test_that("the PRISMA table counts databases in every phase", {
+  marked <- merged |>
+    mark_excluded(language = !has_language("en"), abstract = title == "Three")
+
+  result <- table_prisma(marked, screening = c("abstract", "fulltext"))
+  expect_equal(result, tibble::tibble(
+    step = c(
+      "Records identified", "Articles after deduplication", "Excluded: language",
+      "To screen", "Excluded: abstract", "Excluded: fulltext", "Included"
+    ),
+    wos = c(3L, 3L, 1L, 2L, 1L, 0L, 1L),
+    scopus = c(1L, 1L, 0L, 1L, 0L, 0L, 1L),
+    total = c(4L, 3L, 1L, 2L, 1L, 0L, 1L)
+  ))
+
+  # Without phases all reasons are before the screening and nothing is included.
+  expect_equal(table_prisma(marked)$step[3:5], c(
+    "Excluded: abstract", "Excluded: language", "To screen"
+  ))
+  expect_equal(table_prisma(merged)$total, c(4, 3, 3))
+  expect_error(table_prisma(refs), "merge_refs")
+  expect_error(table_prisma(marked, screening = 1), "reasons")
+})

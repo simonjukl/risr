@@ -61,3 +61,34 @@ test_that("tags with a prefix are copied to a column", {
   expect_equal(tags_to_column(refs, "q:", "query")$query, c("A", NA, NA))
   expect_error(tags_to_column(refs, "tags:"), "already")
 })
+
+test_that("tags from a screened copy are added to the same records", {
+  refs <- tibble::tibble(
+    title = c("One", "Two", "Three"), doi = c("10.1000/1", NA, NA),
+    tags = list("src:wos", "src:scopus", "src:wos")
+  )
+  # Another order, a corrected title and a tag that is already there.
+  screened <- tibble::tibble(
+    title = c("Three", "One, corrected", "Two"), doi = c(NA, "10.1000/1", NA),
+    tags = list(c("src:wos", "ex:fulltext"), "ex:abstract", character())
+  )
+  result <- expect_no_warning(update_tags(refs, screened))
+  expect_equal(result$tags, list(
+    c("src:wos", "ex:abstract"), "src:scopus", c("src:wos", "ex:fulltext")
+  ))
+  expect_equal(result[c("title", "doi")], refs[c("title", "doi")])
+})
+
+test_that("tags are not added to a record that may be another one", {
+  refs <- tibble::tibble(title = c("Editorial", "Editorial", "One"), tags = list("a", "b", "c"))
+  screened <- tibble::tibble(title = c("Editorial", "One"), tags = list("ex:abstract", "ex:abstract"))
+
+  suppressWarnings({
+    expect_warning(result <- update_tags(refs, screened), "2 records of `refs`")
+    expect_warning(update_tags(refs, screened), "1 record of `from`")
+  })
+  expect_equal(result$tags, list("a", "b", c("c", "ex:abstract")))
+  # Excluded articles were not screened, so they are not missing.
+  refs$excluded <- c("language", "language", NA)
+  expect_no_warning(update_tags(refs, screened[2, ]))
+})

@@ -2,23 +2,39 @@
 % Please edit documentation in R/count.R
 \name{prisma_counts}
 \alias{prisma_counts}
+\alias{table_prisma}
 \title{Count records for the PRISMA diagram}
 \usage{
 prisma_counts(refs)
+
+table_prisma(refs, screening = NULL)
 }
 \arguments{
 \item{refs}{Table from \code{\link[=merge_refs]{merge_refs()}}, which knows the original records from
 \code{merged_from}. Use \code{\link[=mark_excluded]{mark_excluded()}} on it to count the excluded ones too, and
 do not remove them.}
+
+\item{screening}{Reasons from the column \code{excluded} that belong to the screening,
+in the order of its phases. The other reasons are shown before it. Use it when
+the screening is finished, because all articles that are left count as included.}
 }
 \value{
-A tibble with the columns \code{step} (\code{"identified"}, \code{"duplicates"},
+\code{prisma_counts()} returns a tibble with the columns \code{step} (\code{"identified"}, \code{"duplicates"},
 \code{"excluded"} or \code{"to screen"}), \code{detail} (the database or the reason, \code{NA} for
-the total) and \code{n}.
+the total) and \code{n}. All reasons count as excluded before the screening.
+
+\code{table_prisma()} returns a tibble with the column \code{step}, a column for every
+database and \code{total}. It can be passed to \code{knitr::kable()} and similar functions.
 }
 \description{
 Counts records in every step of the search: found in databases, removed as
 duplicates, excluded before the screening and left for the screening.
+}
+\details{
+\code{prisma_counts()} returns one number per row. \code{table_prisma()} has a column for
+every database and can also show what was excluded during the screening. An article
+found by more databases is counted in each of them, but only once in \code{total}, so
+the databases do not add up to it.
 }
 \examples{
 refs <- tibble::tibble(
@@ -30,4 +46,15 @@ refs |>
   merge_refs() |>
   mark_excluded(language = !has_language("en")) |>
   prisma_counts()
+
+# Tags from the screening say why an article was excluded.
+refs |>
+  match_refs() |>
+  merge_refs() |>
+  add_tags("ex:abstract") |>
+  mark_excluded(
+    language = !has_language("en"),
+    abstract = has_tag(tags, "ex:abstract")
+  ) |>
+  table_prisma(screening = "abstract")
 }

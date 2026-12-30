@@ -130,3 +130,86 @@ tags_to_column <- function(refs, prefix, column = str_remove(prefix, ":$")) {
   })
   refs
 }
+
+#' Add tags from another copy of the records
+#'
+#' When you have screened the articles in Zotero and tagged them there, export them
+#' to RIS and use `update_tags()` to add the new tags to your table. The table keeps
+#' everything that the export does not have, such as the original records of merged
+#' articles and the articles excluded before the screening.
+#'
+#' Only tags are added, nothing is removed or changed. The same records are recognised
+#' by PMID, DOI, title and date. A record is skipped when more records would fit, such
+#' as two editorials without DOI, so that it does not get a tag of another one.
+#'
+#' @param refs Table of records to which the tags are added.
+#' @param from Table with the same records and new tags, see [read_refs()].
+#'
+#' @return `refs` with more tags. A warning tells how many records were not found in
+#'   the other table. Articles that [mark_excluded()] has marked are not expected in
+#'   `from`.
+#' @export
+#' @examples
+#' refs <- tibble::tibble(title = c("One", "Two"), tags = list("src:wos", "src:scopus"))
+#' screened <- tibble::tibble(title = c("Two", "One"), tags = list("ex:abstract", character()))
+#'
+#' refs |>
+#'   update_tags(screened) |>
+#'   count_tags()
+update_tags <- function(refs, from) {
+  records <- complete_refs(refs)
+  from <- complete_refs(from)
+  pairs <- pair_unique(records, from)
+
+  is_expected <- is.na(refs[["excluded"]] %||% rep(NA, nrow(refs)))
+  warn_unpaired(
+    records$title[setdiff(which(is_expected), pairs$record_before)],
+    "{n} of `refs` not found in `from`, no tags were added to:"
+  )
+  warn_unpaired(
+    from$title[setdiff(seq_len(nrow(from)), pairs$record_after)],
+    "{n} of `from` not found in `refs`, their tags were not used:"
+  )
+
+  tags <- records$tags
+  tags[pairs$record_before] <- map2(
+    tags[pairs$record_before], from$tags[pairs$record_after], union
+  )
+  refs$tags <- tags
+  refs
+}
+
+# Pairs of records whose key is unique in both tables.
+pair_unique <- function(before, after) {
+  no_pairs <- tibble(record_before = integer(), record_after = integer())
+  reduce(pair_keys(), .init = no_pairs, \(pairs, key) {
+    new_pairs <- inner_join(
+      unique_keys(before, key), unique_keys(after, key),
+      join_by("key"), suffix = c("_before", "_after")
+    ) |>
+      filter(
+        !.data$record_before %in% pairs$record_before,
+        !.data$record_after %in% pairs$record_after
+      )
+    bind_rows(pairs, select(new_pairs, "record_before", "record_after"))
+  })
+}
+
+unique_keys <- function(refs, key) {
+  keys <- key(refs)
+  is_unique <- !is.na(keys) & !keys %in% keys[duplicated(keys)]
+  tibble(record = which(is_unique), key = keys[is_unique])
+}
+
+warn_unpaired <- function(titles, message) {
+  if (length(titles) == 0) {
+    return(invisible())
+  }
+  n <- str_c(length(titles), if (length(titles) == 1) " record" else " records")
+  shown <- str_trunc(coalesce(utils::head(titles, 5), "(no title)"), 70)
+  more <- length(titles) - length(shown)
+  warn(c(
+    str_replace(message, fixed("{n}"), n),
+    set_names(c(shown, if (more > 0) str_c("and ", more, " more")), "*")
+  ))
+}

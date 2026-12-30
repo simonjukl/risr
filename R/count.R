@@ -3,13 +3,24 @@
 #' Counts records in every step of the search: found in databases, removed as
 #' duplicates, excluded before the screening and left for the screening.
 #'
+#' `prisma_counts()` returns one number per row. `table_prisma()` has a column for
+#' every database and can also show what was excluded during the screening. An article
+#' found by more databases is counted in each of them, but only once in `total`, so
+#' the databases do not add up to it.
+#'
 #' @param refs Table from [merge_refs()], which knows the original records from
 #'   `merged_from`. Use [mark_excluded()] on it to count the excluded ones too, and
 #'   do not remove them.
+#' @param screening Reasons from the column `excluded` that belong to the screening,
+#'   in the order of its phases. The other reasons are shown before it. Use it when
+#'   the screening is finished, because all articles that are left count as included.
 #'
-#' @return A tibble with the columns `step` (`"identified"`, `"duplicates"`,
+#' @return `prisma_counts()` returns a tibble with the columns `step` (`"identified"`, `"duplicates"`,
 #'   `"excluded"` or `"to screen"`), `detail` (the database or the reason, `NA` for
-#'   the total) and `n`.
+#'   the total) and `n`. All reasons count as excluded before the screening.
+#'
+#'   `table_prisma()` returns a tibble with the column `step`, a column for every
+#'   database and `total`. It can be passed to `knitr::kable()` and similar functions.
 #' @export
 #' @examples
 #' refs <- tibble::tibble(
@@ -21,10 +32,19 @@
 #'   merge_refs() |>
 #'   mark_excluded(language = !has_language("en")) |>
 #'   prisma_counts()
+#'
+#' # Tags from the screening say why an article was excluded.
+#' refs |>
+#'   match_refs() |>
+#'   merge_refs() |>
+#'   add_tags("ex:abstract") |>
+#'   mark_excluded(
+#'     language = !has_language("en"),
+#'     abstract = has_tag(tags, "ex:abstract")
+#'   ) |>
+#'   table_prisma(screening = "abstract")
 prisma_counts <- function(refs) {
-  if (is.null(refs[["merged_from"]])) {
-    abort("`refs` must have the column `merged_from`. Run `merge_refs()` first.")
-  }
+  check_merged(refs)
   originals <- numbered_originals(refs)
   excluded <- refs[["excluded"]] %||% rep(NA_character_, nrow(refs))
 
@@ -37,6 +57,40 @@ prisma_counts <- function(refs) {
     tibble(step = "to screen", n = sum(is.na(excluded)))
   ) |>
     select("step", "detail", "n")
+}
+
+#' @rdname prisma_counts
+#' @export
+table_prisma <- function(refs, screening = NULL) {
+  check_merged(refs)
+  if (!is.null(screening) && !is.character(screening)) {
+    abort("`screening` must be names of reasons from the column `excluded`.")
+  }
+  excluded <- as.character(refs[["excluded"]] %||% rep(NA, nrow(refs)))
+  records <- find_source(numbered_originals(refs))
+  found <- article_sources(refs)
+  # The database with the most articles goes first.
+  sources <- union(count(found, .data$source, sort = TRUE)$source, records)
+
+  count_step <- function(step, found, total) {
+    n <- map_int(set_names(sources), \(source) sum(found == source))
+    tibble(step = step, !!!n, total = total)
+  }
+  count_articles <- function(step, is_in) {
+    count_step(step, found$source[is_in[found$record]], sum(is_in))
+  }
+  count_reasons <- function(reasons) {
+    map(reasons, \(x) count_articles(str_c("Excluded: ", x), excluded %in% x))
+  }
+
+  bind_rows(
+    count_step("Records identified", records, length(records)),
+    count_articles("Articles after deduplication", rep(TRUE, nrow(refs))),
+    count_reasons(setdiff(sort(unique(excluded)), screening)),
+    count_articles("To screen", is.na(excluded) | excluded %in% screening),
+    count_reasons(screening),
+    if (!is.null(screening)) count_articles("Included", is.na(excluded))
+  )
 }
 
 #' Compare what the databases found
