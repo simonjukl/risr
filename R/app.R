@@ -29,7 +29,11 @@ review_page <- function(title, heading, buttons, labels, script, layout) {
       tags$main(
         tags$header(
           tags$h1(heading),
-          tags$p(shiny::textOutput("progress", inline = TRUE)),
+          tags$p(
+            shiny::textOutput("progress", inline = TRUE),
+            shiny::textOutput("decision", inline = TRUE),
+            tags$span(class = "legend", "Different values are yellow")
+          ),
           buttons,
           tags$button(
             type = "button", class = "toggle", title = "Show records in rows or in columns",
@@ -118,12 +122,13 @@ create_file <- function(table, file, call = rlang::caller_env()) {
   )
 }
 
-# Mark the current and the decided items. The list itself is not drawn again, so
-# it does not lose its position.
-update_sidebar <- function(session, group, decided) {
-  session$sendCustomMessage(
-    "sidebar", list(group = if (is.na(group)) 0 else group, decided = as.list(which(decided)))
-  )
+# Mark the current and the decided items. `results` are short texts shown next to
+# them. The list itself is not drawn again, so it does not lose its position.
+update_sidebar <- function(session, group, decided, results = character()) {
+  session$sendCustomMessage("sidebar", list(
+    group = if (is.na(group)) 0 else group,
+    decided = as.list(which(decided)), results = as.list(results)
+  ))
 }
 
 show_end <- function(file) {

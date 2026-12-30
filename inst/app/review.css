@@ -13,7 +13,7 @@ button.jump { display: flex; gap: 6px; width: 100%; padding: 3px 8px; border: 0;
 button.jump.decided { background: #e3f3e4; color: #595959; }
 button.jump:hover { background: #eee; }
 button.jump[aria-current] { background: #dbe9f9; color: inherit; font-weight: bold; }
-button.jump.decided::after { content: '\2714'; color: #1b6e2d; font-size: 14px; line-height: 1; }
+button.jump.decided::after { content: attr(data-result) ' \2714'; color: #1b6e2d; white-space: nowrap; }
 .label-text { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .number { min-width: 18px; text-align: right; color: #595959; }
 
@@ -21,6 +21,9 @@ button.jump.decided::after { content: '\2714'; color: #1b6e2d; font-size: 14px; 
 header { padding: 8px 0; }
 header h1 { font-size: 16px; margin: 0; }
 header p { margin: 0 0 4px; }
+#decision:not(:empty) { margin-left: 8px; padding: 1px 6px; border-radius: 2px; background: #e3f3e4;
+  font-weight: bold; }
+.legend { margin-left: 8px; padding: 1px 6px; border-radius: 2px; background: #fff0c2; }
 header button, header button.btn { margin-right: 4px; padding: 3px 8px; font-size: 12px; }
 kbd { margin-left: 4px; padding: 1px 4px; font-size: 11px; color: #444; background: #eee;
   box-shadow: none; }
@@ -50,6 +53,7 @@ table.records td label { font-weight: normal; }
 table.records td label:has(:checked) { font-weight: bold; }
 table.records input { flex: none; margin: 1px 0 0; }
 td.differs { background: #fff0c2; }
+.saved { padding: 0 5px; border-radius: 2px; background: #e3f3e4; color: #1b6e2d; }
 td.missing { color: #767676; }
 
 /* Own values */

@@ -51,6 +51,42 @@ test_that("an article can be added to those that are already the same", {
   expect_equal(decide(4:5), c("a", "a", "b", "c", "c"))
 })
 
+test_that("decisions are described in words", {
+  expect_equal(describe_decision(c(NA, NA)), "")
+  expect_equal(describe_decision(c("a", "a")), "Saved: all are the same")
+  expect_equal(describe_decision(c("a", "b", "c")), "Saved: all are different")
+  expect_equal(describe_decision(c("?", "?")), "Saved: don't know")
+  expect_equal(
+    describe_decision(c("b", "a", "b", "c", "?", NA)),
+    "Saved: 1 and 3 are the same; 2 and 4 are different; 5 is unknown; 6 is not decided yet"
+  )
+  expect_equal(
+    describe_decision(c("a", "b", "b", "a")), "Saved: 1 and 4 are the same; 2 and 3 are the same"
+  )
+  expect_equal(
+    describe_articles(c("a", "a", "a", "b", "?", NA)),
+    c("same as 2 and 3", "same as 1 and 3", "same as 1 and 2", "different", "don't know", NA)
+  )
+
+  groups <- tibble::tibble(
+    group = rep(1:6, each = 2), decision = c("a", "a", "a", "b", "?", "?", NA, NA, "a", "?", "a", NA)
+  )
+  expect_equal(summarise_decisions(groups), c("same", "different", "don't know", "", "mixed", ""))
+})
+
+test_that("the saved decision is shown when the group is opened again", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  shiny::testServer(review_refs(refs, file), {
+    expect_equal(output$decision, "")
+    session$setInputs(action = list(type = "same", rows = list("1", "3")))
+    expect_equal(output$decision, "")
+    session$setInputs(action = list(type = "jump", group = "1"))
+    expect_equal(output$decision, "Saved: 1 and 3 are the same; 2 is different")
+    expect_match(output$review$html, "same as 3", fixed = TRUE)
+  })
+})
+
 test_that("a decided group starts again", {
   done <- decide_group(decisions, 1, "different")
   expect_equal(decide_group(done, 1, "same")$decision[1:3], rep("a", 3))

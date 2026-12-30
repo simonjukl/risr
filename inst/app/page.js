@@ -302,6 +302,7 @@ $(function() {
     document.querySelectorAll('button.jump').forEach(function(item) {
       var number = Number(item.value);
       item.classList.toggle('decided', state.decided.includes(number));
+      item.dataset.result = state.results[number - 1] || '';
       if (number === state.group) {
         item.setAttribute('aria-current', 'true');
         item.scrollIntoView({block: 'nearest'});

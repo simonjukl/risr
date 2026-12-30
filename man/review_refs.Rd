@@ -21,7 +21,8 @@ the empty table of decisions is returned invisibly instead of the app.
 }
 \description{
 Opens a Shiny app that shows the groups from \code{\link[=uncertain_refs]{uncertain_refs()}} one by one,
-with the differences highlighted. Every decision is saved to \code{file} at once, so
+with the differences highlighted in yellow. Small ones, such as case and
+punctuation, do not count. Every decision is saved to \code{file} at once, so
 the work can be interrupted at any time. When the app is opened again, it goes
 to the first group without a decision.
 }
@@ -38,12 +39,14 @@ nothing was decided. Articles without a decision stay apart.\tabular{lll}{
 }
 
 
-The list on the left shows all groups, those with a tick are decided. Click a
-group to go to it. Articles can be ticked also by the keys \code{1} to \code{9}. A decided group can be
+The list on the left shows all groups, those with a tick are decided and have the
+result next to it: same, different, don't know, or mixed when only some articles are
+the same. Click a group to go to it and see the decision above the table and next to
+the number of each article. Articles can be ticked also by the keys \code{1} to \code{9}. A decided group can be
 decided again, the new decision replaces the old one.
 
 Same needs at least two articles. With only one ticked nothing is saved and the app
-asks for the other ones. Tick also an article that has a letter to add others to it.
+asks for the other ones. To add an article to one that is already decided, tick both.
 
 The width of the list and of the columns can be changed by dragging their right
 edge, a double click resets it. Drag the name of a field to change the order of

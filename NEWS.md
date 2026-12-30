@@ -1,3 +1,7 @@
+# risr 0.4.3
+
+* `review_refs()` shows in words what was decided: in the list of groups, above the table and next to the number of every article. Both apps explain the yellow colour.
+
 # risr 0.4.2
 
 * PubMed records with both types `Journal Article` and `Dataset` are read as journal articles. Preprints stay preprints.

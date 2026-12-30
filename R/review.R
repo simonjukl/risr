@@ -1,7 +1,8 @@
 #' Review uncertain duplicates in an app
 #'
 #' Opens a Shiny app that shows the groups from [uncertain_refs()] one by one,
-#' with the differences highlighted. Every decision is saved to `file` at once, so
+#' with the differences highlighted in yellow. Small ones, such as case and
+#' punctuation, do not count. Every decision is saved to `file` at once, so
 #' the work can be interrupted at any time. When the app is opened again, it goes
 #' to the first group without a decision.
 #'
@@ -17,12 +18,14 @@
 #' | Skip | `k` | go on without a decision |
 #' | Rows, Columns | `l` | turn the table around |
 #'
-#' The list on the left shows all groups, those with a tick are decided. Click a
-#' group to go to it. Articles can be ticked also by the keys `1` to `9`. A decided group can be
+#' The list on the left shows all groups, those with a tick are decided and have the
+#' result next to it: same, different, don't know, or mixed when only some articles are
+#' the same. Click a group to go to it and see the decision above the table and next to
+#' the number of each article. Articles can be ticked also by the keys `1` to `9`. A decided group can be
 #' decided again, the new decision replaces the old one.
 #'
 #' Same needs at least two articles. With only one ticked nothing is saved and the app
-#' asks for the other ones. Tick also an article that has a letter to add others to it.
+#' asks for the other ones. To add an article to one that is already decided, tick both.
 #'
 #' The width of the list and of the columns can be changed by dragging their right
 #' edge, a double click resets it. Drag the name of a field to change the order of
@@ -122,6 +125,76 @@ is_enough <- function(decisions, group, ticked) {
   (if (length(ticked) == 0) n_open else length(ticked)) > 1
 }
 
+# What was decided about the articles of one group, as a sentence.
+describe_decision <- function(decision) {
+  if (all(is.na(decision))) {
+    return("")
+  }
+  if (all(decision %in% "?")) {
+    return("Saved: don't know")
+  }
+  same <- same_articles(decision)
+  is_single <- !decision %in% c(NA, "?") & lengths(same) == 0
+  if (all(is_single)) {
+    return("Saved: all are different")
+  }
+  if (all(lengths(same) == length(decision) - 1)) {
+    return("Saved: all are the same")
+  }
+
+  say <- function(articles, text) {
+    if (length(articles) > 0) {
+      str_c(list_articles(articles), if (length(articles) == 1) " is " else " are ", text)
+    }
+  }
+  groups <- unique(map2(which(lengths(same) > 0), same[lengths(same) > 0], \(i, x) sort(c(i, x))))
+  str_c("Saved: ", str_flatten(c(
+    map_chr(groups, say, "the same"),
+    say(which(is_single), "different"),
+    say(which(decision %in% "?"), "unknown"),
+    say(which(is.na(decision)), "not decided yet")
+  ), "; "))
+}
+
+# The same as a note for every article.
+describe_articles <- function(decision) {
+  same <- same_articles(decision)
+  case_when(
+    is.na(decision) ~ NA,
+    decision == "?" ~ "don't know",
+    lengths(same) > 0 ~ str_c("same as ", map_chr(same, list_articles)),
+    .default = "different"
+  )
+}
+
+# One word for the list of groups, empty when the group is not decided.
+summarise_decisions <- function(decisions) {
+  map_chr(split(decisions$decision, decisions$group), \(decision) {
+    n_same <- lengths(same_articles(decision))
+    if (anyNA(decision)) {
+      ""
+    } else if (all(decision == "?")) {
+      "don't know"
+    } else if (all(n_same == length(decision) - 1)) {
+      "same"
+    } else if (all(n_same == 0 & decision != "?")) {
+      "different"
+    } else {
+      "mixed"
+    }
+  }) |>
+    unname()
+}
+
+# Numbers of the other articles with the same decision.
+same_articles <- function(decision) {
+  map(seq_along(decision), \(i) {
+    if (decision[i] %in% c(NA, "?")) integer() else setdiff(which(decision == decision[i]), i)
+  })
+}
+
+list_articles <- function(articles) str_flatten_comma(articles, last = " and ")
+
 is_decided <- function(decisions) {
   groups <- summarise(decisions, decided = !anyNA(.data$decision), .by = "group")
   groups$decided[order(groups$group)]
@@ -173,7 +246,9 @@ review_server <- function(decisions, details, unused, file) {
       }
     })
 
-    shiny::observe(update_sidebar(session, state$group, is_decided(current())))
+    shiny::observe(update_sidebar(
+      session, state$group, is_decided(current()), summarise_decisions(current())
+    ))
     shiny::observeEvent(input$close, shiny::stopApp(invisible(current())))
 
     output$review <- shiny::renderUI({
@@ -182,6 +257,9 @@ review_server <- function(decisions, details, unused, file) {
       }
       in_group <- decisions$group == state$group
       show_group(current()[in_group, ], details[in_group, ])
+    })
+    output$decision <- shiny::renderText({
+      describe_decision(current()$decision[decisions$group == state$group])
     })
     output$progress <- shiny::renderText({
       decided <- sum(is_decided(current()))
@@ -210,10 +288,11 @@ show_group <- function(group, details) {
     value <- details[[field]]
     n_distinct(coalesce(clean_text(value), value), na.rm = TRUE) > 1
   })
+  notes <- describe_articles(group$decision)
   headers <- map(seq_len(nrow(group)), \(i) {
     tags$label(
       tags$input(type = "checkbox", class = "pick", value = i), i,
-      if (!is.na(group$decision[i])) tags$span(str_c("(", group$decision[i], ")"))
+      if (!is.na(notes[i])) tags$span(class = "saved", notes[i])
     )
   })
   show_cell <- function(i, field) {
