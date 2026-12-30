@@ -58,7 +58,8 @@ install.packages("shiny")
 | `apply_values()` | puts the chosen values into the table |
 | **Screening and reporting** | |
 | `new_refs()` | keeps only articles that an earlier search did not find |
-| `mark_excluded()` | marks records by language, journal or type and removes nothing |
+| `mark_excluded()` | marks records that meet your conditions and removes nothing |
+| `has_language()` | finds records in the given languages, for use in `mark_excluded()` and `filter()` |
 | `check_refs()` | lists missing and suspicious values |
 | `prisma_counts()` | counts records for the PRISMA diagram |
 | `count_sources()` | counts the articles of each database, and those that only it has |
@@ -128,11 +129,18 @@ The first app asks whether several records are one article, the second one asks 
 
 ### Exclude and count
 
-Mark what does not need screening. Nothing is removed, the reason is written in the column `excluded`:
+Mark what does not need screening. The conditions work as in `filter()`, but they say what to exclude. Their names are up to you and are written in the column `excluded` as the reason. Nothing is removed:
 
 ```r
-unique_refs <- mark_excluded(unique_refs, languages = c("en", "cs"))
+unique_refs <- mark_excluded(
+  unique_refs,
+  language = !has_language(c("en", "cs")),
+  type = item_type %in% c("book", "thesis"),
+  old = date < "2000"
+)
 ```
+
+A condition can use any column. A record with a missing value stays. `has_language()` looks at all databases that found the article, one of them is enough.
 
 Count the records for the PRISMA diagram. Rows without a `detail` are totals:
 

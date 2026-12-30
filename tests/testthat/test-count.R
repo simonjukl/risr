@@ -5,7 +5,7 @@ refs <- tibble::tibble(
 merged <- merge_refs(match_refs(refs))
 
 test_that("counts for PRISMA add up", {
-  result <- prisma_counts(mark_excluded(merged, languages = "en"))
+  result <- prisma_counts(mark_excluded(merged, language = !has_language("en")))
   n <- \(step, detail = NA) result$n[result$step == step & result$detail %in% detail]
 
   expect_equal(n("identified"), 4)

@@ -1,63 +1,88 @@
 #' Mark records that do not need screening
 #'
-#' Adds the column `excluded` with the reason. Nothing is removed, so the list of
-#' excluded records stays available:
+#' `mark_excluded()` takes conditions as [dplyr::filter()] does, but they say what
+#' to exclude. The name of a condition is the reason, you can choose any. It is
+#' written to the column `excluded` and nothing is removed:
 #'
 #' ```r
-#' refs <- mark_excluded(refs, languages = c("en", "cs"))
+#' refs <- mark_excluded(
+#'   refs,
+#'   language = !has_language(c("en", "cs")),
+#'   type = item_type %in% c("book", "thesis"),
+#'   old = date < "2000",
+#'   no_abstract = is.na(abstract_note)
+#' )
 #' filter(refs, is.na(excluded))  # for screening
 #' filter(refs, !is.na(excluded)) # excluded, with the reason
 #' ```
 #'
-#' An article is excluded for its language only when no database lists it in one
-#' of the accepted languages. All the records in `merged_from` are therefore
-#' checked too, so use this after [merge_refs()]. Articles with an unknown
-#' language stay.
+#' A condition can use any column of the table, also those that you have added.
+#' All columns from [read_refs()] can be used even if `refs` does not have them. When
+#' a condition is `NA`, because the value is missing, the record stays.
 #'
-#' @param refs Table of records, see [read_refs()].
-#' @param languages Codes of accepted languages, such as `c("en", "cs")`.
-#' @param journals Regular expression for names of excluded journals. Case does
-#'   not matter.
-#' @param types Excluded types of records, such as `"book"`, as in `item_type`.
+#' `has_language()` finds records in any of the languages. The databases can differ,
+#' so all the records in `merged_from` are checked too and one of them is enough. It
+#' is `TRUE` also when no database knows the language, so that such records are not
+#' excluded. It can be used in [dplyr::filter()] as well.
 #'
-#' @return `refs` with the column `excluded`: `"journal"`, `"language"`, `"type"`,
-#'   or `NA` for the records that stay. Reasons that are already in the column are
-#'   kept, so the function can be used repeatedly and you can add your own.
+#' @param refs Table of records, see [read_refs()]. Use the result of
+#'   [merge_refs()], so that every article is there only once.
+#' @param ... Named conditions, `TRUE` for the records to exclude. The first one that
+#'   is `TRUE` gives the reason.
+#' @param languages Codes or names of languages, such as `c("en", "cs")`.
+#'
+#' @return `mark_excluded()` returns `refs` with the column `excluded`: the name of
+#'   the condition, or `NA` for the records that stay. Reasons that are already in
+#'   the column are kept, so the function can be used repeatedly and you can add your
+#'   own. Remove the column first if you have changed the conditions.
+#'   `has_language()` returns a logical vector.
 #' @export
 #' @examples
 #' refs <- tibble::tibble(
 #'   title = c("Planning", "Planen", "Turm"),
 #'   language = c("en", "de", NA),
-#'   publication_title = c("Notes and Queries", "Turm", "Turm")
+#'   date = c("1998-05", "2020", "2021"),
+#'   publication_title = c("Towers", "Turm", "Notes and Queries")
 #' )
-#' mark_excluded(refs, languages = c("en", "cs"), journals = "^notes (and|&) queries$")
-mark_excluded <- function(refs, languages = NULL, journals = NULL, types = NULL) {
-  complete <- complete_refs(refs)
-  unknown_types <- setdiff(types, item_types$item_type)
-  if (length(unknown_types) > 0) {
-    abort(str_c("Unknown item types: ", str_flatten_comma(unknown_types), "."))
+#' mark_excluded(
+#'   refs,
+#'   language = !has_language(c("en", "cs")),
+#'   journal = grepl("^notes (and|&) queries$", publication_title, ignore.case = TRUE),
+#'   old = date < "2000"
+#' )
+#'
+#' dplyr::filter(refs, has_language("en"))
+mark_excluded <- function(refs, ...) {
+  conditions <- rlang::enquos(...)
+  if (!all(rlang::have_name(conditions))) {
+    abort(c(
+      "Every condition must have a name, which is the reason.",
+      i = "For example `old = date < \"2000\"`."
+    ))
   }
 
-  is_journal <- if (is.null(journals)) {
-    FALSE
-  } else {
-    str_detect(complete$publication_title, regex(journals, ignore_case = TRUE)) %in% TRUE
-  }
-  is_language <- !is.null(languages) & !has_language(refs, clean_language(languages))
+  complete <- ungroup(complete_refs(refs))
+  reasons <- map2(conditions, names(conditions), \(condition, name) {
+    is_excluded <- mutate(complete, "{name}" := !!condition, .keep = "none")[[name]]
+    if (!is.logical(is_excluded)) {
+      abort(c(
+        str_c("`", name, "` must be a condition that is TRUE or FALSE for every record."),
+        i = "For example `type = item_type == \"book\"`."
+      ))
+    }
+    if_else(is_excluded, name, NA, missing = NA)
+  })
 
-  reason <- case_when(
-    is_journal ~ "journal",
-    is_language ~ "language",
-    complete$item_type %in% types ~ "type",
-    .default = rep(NA_character_, nrow(refs))
-  )
-  refs$excluded <- coalesce(refs[["excluded"]], reason)
+  before <- as.character(refs[["excluded"]] %||% rep(NA_character_, nrow(refs)))
+  refs$excluded <- reduce(unname(reasons), coalesce, .init = before)
   refs
 }
 
-# Is a record in one of the languages, according to any database? TRUE also when
-# no database knows the language.
-has_language <- function(refs, accepted) {
+#' @rdname mark_excluded
+#' @export
+has_language <- function(languages) {
+  # The table that the condition is about.
+  refs <- pick(everything())
   known <- numbered_originals(refs) |>
     select("record", "language") |>
     separate_longer_delim("language", "; ") |>
@@ -65,5 +90,6 @@ has_language <- function(refs, accepted) {
     filter(!str_to_lower(.data$language) %in% c(NA, "", "und", "undefined", "mul", "multiple"))
 
   records <- seq_len(nrow(refs))
-  !records %in% known$record | records %in% known$record[known$language %in% accepted]
+  !records %in% known$record |
+    records %in% known$record[known$language %in% clean_language(languages)]
 }

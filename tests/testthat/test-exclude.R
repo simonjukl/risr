@@ -5,20 +5,47 @@ refs <- tibble::tibble(
   publication_title = c("Notes & Queries", "A", "A", NA, "Notes")
 )
 
-test_that("records are marked with the reason and nothing is removed", {
+test_that("records are marked with the name of the condition and nothing is removed", {
   result <- mark_excluded(
-    refs, languages = "English", journals = "^notes (and|&) queries$", types = "book"
+    refs,
+    journal = str_detect(publication_title, "(?i)^notes (and|&) queries$"),
+    language = !has_language("English"),
+    `is a book` = item_type %in% "book"
   )
-  expect_equal(result$excluded, c("journal", "language", NA, "type", NA))
+  expect_equal(result$excluded, c("journal", "language", NA, "is a book", NA))
   expect_equal(result[names(refs)], refs)
 })
 
-test_that("nothing is excluded without a rule and own reasons are kept", {
+test_that("the first condition gives the reason and a missing value excludes nothing", {
+  result <- mark_excluded(refs, a = publication_title == "A", b = title %in% c("Two", "Five"))
+  expect_equal(result$excluded, c(NA, "a", "a", NA, "b"))
+})
+
+test_that("conditions can use added columns, variables and columns that are missing", {
+  refs$mine <- 1:5
+  limit <- 4
+  result <- mark_excluded(refs, late = mine > limit, no_abstract = is.na(abstract_note) & mine < 2)
+  expect_equal(result$excluded, c("no_abstract", NA, NA, NA, "late"))
+  expect_named(result, c(names(refs), "excluded"))
+  # The same name as a column does not change what other conditions see.
+  result <- mark_excluded(refs, mine = mine == 1, other = mine == 2)
+  expect_equal(result$excluded[1:2], c("mine", "other"))
+})
+
+test_that("nothing is excluded without a condition and own reasons are kept", {
   expect_true(all(is.na(mark_excluded(refs)$excluded)))
-  marked <- mark_excluded(refs, languages = "en")
+  marked <- mark_excluded(refs, language = !has_language("en"))
   marked$excluded[1] <- "retracted"
-  expect_equal(mark_excluded(marked, types = "journalArticle")$excluded[1:2], c("retracted", "language"))
-  expect_error(mark_excluded(refs, types = "article"), "article")
+  marked <- mark_excluded(marked, type = item_type == "journalArticle")
+  expect_equal(marked$excluded[1:3], c("retracted", "language", "type"))
+  expect_equal(mark_excluded(refs[0, ], old = date < "2000")$excluded, character())
+})
+
+test_that("conditions must have names and be TRUE or FALSE", {
+  expect_error(mark_excluded(refs, date < "2000"), "name")
+  expect_error(mark_excluded(refs, types = "book"), "types")
+  expect_error(mark_excluded(refs, languages = c("en", "cs")), "languages")
+  expect_error(mark_excluded(refs, x = no_such_column == 1), "no_such_column")
 })
 
 test_that("one accepted language in any database is enough", {
@@ -28,6 +55,10 @@ test_that("one accepted language in any database is enough", {
   )
   merged <- merge_refs(match_refs(duplicates))
   expect_equal(merged$language, "de")
-  expect_equal(mark_excluded(merged, languages = "en")$excluded, NA_character_)
-  expect_equal(mark_excluded(merged, languages = "fr")$excluded, "language")
+  expect_equal(mark_excluded(merged, language = !has_language("en"))$excluded, NA_character_)
+  expect_equal(mark_excluded(merged, language = !has_language("fr"))$excluded, "language")
+})
+
+test_that("has_language() can be used in filter()", {
+  expect_equal(dplyr::filter(refs, has_language("en"))$title, c("One", "Three", "Four", "Five"))
 })

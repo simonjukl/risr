@@ -28,6 +28,6 @@ refs <- tibble::tibble(
 refs |>
   match_refs() |>
   merge_refs() |>
-  mark_excluded(languages = "en") |>
+  mark_excluded(language = !has_language("en")) |>
   prisma_counts()
 }

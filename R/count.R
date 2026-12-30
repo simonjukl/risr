@@ -19,7 +19,7 @@
 #' refs |>
 #'   match_refs() |>
 #'   merge_refs() |>
-#'   mark_excluded(languages = "en") |>
+#'   mark_excluded(language = !has_language("en")) |>
 #'   prisma_counts()
 prisma_counts <- function(refs) {
   if (is.null(refs[["merged_from"]])) {

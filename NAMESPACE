@@ -8,6 +8,7 @@ export(conflicting_values)
 export(count_overlap)
 export(count_sources)
 export(count_tags)
+export(has_language)
 export(has_tag)
 export(mark_excluded)
 export(match_refs)
@@ -40,6 +41,7 @@ importFrom(purrr,
   reduce
 )
 importFrom(rlang,
+  ":=",
   .data,
   .env,
   abort,

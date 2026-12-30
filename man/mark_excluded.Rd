@@ -2,45 +2,68 @@
 % Please edit documentation in R/exclude.R
 \name{mark_excluded}
 \alias{mark_excluded}
+\alias{has_language}
 \title{Mark records that do not need screening}
 \usage{
-mark_excluded(refs, languages = NULL, journals = NULL, types = NULL)
+mark_excluded(refs, ...)
+
+has_language(languages)
 }
 \arguments{
-\item{refs}{Table of records, see \code{\link[=read_refs]{read_refs()}}.}
+\item{refs}{Table of records, see \code{\link[=read_refs]{read_refs()}}. Use the result of
+\code{\link[=merge_refs]{merge_refs()}}, so that every article is there only once.}
 
-\item{languages}{Codes of accepted languages, such as \code{c("en", "cs")}.}
+\item{...}{Named conditions, \code{TRUE} for the records to exclude. The first one that
+is \code{TRUE} gives the reason.}
 
-\item{journals}{Regular expression for names of excluded journals. Case does
-not matter.}
-
-\item{types}{Excluded types of records, such as \code{"book"}, as in \code{item_type}.}
+\item{languages}{Codes or names of languages, such as \code{c("en", "cs")}.}
 }
 \value{
-\code{refs} with the column \code{excluded}: \code{"journal"}, \code{"language"}, \code{"type"},
-or \code{NA} for the records that stay. Reasons that are already in the column are
-kept, so the function can be used repeatedly and you can add your own.
+\code{mark_excluded()} returns \code{refs} with the column \code{excluded}: the name of
+the condition, or \code{NA} for the records that stay. Reasons that are already in
+the column are kept, so the function can be used repeatedly and you can add your
+own. Remove the column first if you have changed the conditions.
+\code{has_language()} returns a logical vector.
 }
 \description{
-Adds the column \code{excluded} with the reason. Nothing is removed, so the list of
-excluded records stays available:
+\code{mark_excluded()} takes conditions as \code{\link[dplyr:filter]{dplyr::filter()}} does, but they say what
+to exclude. The name of a condition is the reason, you can choose any. It is
+written to the column \code{excluded} and nothing is removed:
 }
 \details{
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{refs <- mark_excluded(refs, languages = c("en", "cs"))
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{refs <- mark_excluded(
+  refs,
+  language = !has_language(c("en", "cs")),
+  type = item_type \%in\% c("book", "thesis"),
+  old = date < "2000",
+  no_abstract = is.na(abstract_note)
+)
 filter(refs, is.na(excluded))  # for screening
 filter(refs, !is.na(excluded)) # excluded, with the reason
 }\if{html}{\out{</div>}}
 
-An article is excluded for its language only when no database lists it in one
-of the accepted languages. All the records in \code{merged_from} are therefore
-checked too, so use this after \code{\link[=merge_refs]{merge_refs()}}. Articles with an unknown
-language stay.
+A condition can use any column of the table, also those that you have added.
+All columns from \code{\link[=read_refs]{read_refs()}} can be used even if \code{refs} does not have them. When
+a condition is \code{NA}, because the value is missing, the record stays.
+
+\code{has_language()} finds records in any of the languages. The databases can differ,
+so all the records in \code{merged_from} are checked too and one of them is enough. It
+is \code{TRUE} also when no database knows the language, so that such records are not
+excluded. It can be used in \code{\link[dplyr:filter]{dplyr::filter()}} as well.
 }
 \examples{
 refs <- tibble::tibble(
   title = c("Planning", "Planen", "Turm"),
   language = c("en", "de", NA),
-  publication_title = c("Notes and Queries", "Turm", "Turm")
+  date = c("1998-05", "2020", "2021"),
+  publication_title = c("Towers", "Turm", "Notes and Queries")
 )
-mark_excluded(refs, languages = c("en", "cs"), journals = "^notes (and|&) queries$")
+mark_excluded(
+  refs,
+  language = !has_language(c("en", "cs")),
+  journal = grepl("^notes (and|&) queries$", publication_title, ignore.case = TRUE),
+  old = date < "2000"
+)
+
+dplyr::filter(refs, has_language("en"))
 }
