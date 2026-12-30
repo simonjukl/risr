@@ -31,10 +31,10 @@ Both install the newest version. Add a tag to install a specific one, for exampl
 remotes::install_github("simonjukl/risr@v0.1.0")
 ```
 
-The two apps, `review_refs()` and `review_values()`, also need the package shiny:
+The two apps, `review_refs()` and `review_values()`, also need the package shiny, and `plot_overlap()` needs ggplot2:
 
 ```r
-install.packages("shiny")
+install.packages(c("shiny", "ggplot2"))
 ```
 
 ## Functions
@@ -70,6 +70,7 @@ install.packages("shiny")
 | `prisma_counts()` | counts records for the PRISMA diagram |
 | `count_sources()` | counts the articles of each database, and those that only it has |
 | `count_overlap()` | counts articles by the databases that found them |
+| `plot_overlap()` | draws how many articles each two databases share |
 
 ## From exports to Zotero
 
@@ -172,6 +173,12 @@ count_sources(unique_refs)
 #> 1 scopus     8         4
 #> 2 wos        5         1
 #> 3 pubmed     4         0
+```
+
+Plot how much the databases overlap. The numbers of articles in each database are on the diagonal, the shared articles are below it and their share of all articles in the two databases above it:
+
+```r
+plot_overlap(unique_refs)
 ```
 
 List missing and suspicious values:

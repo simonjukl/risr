@@ -1,3 +1,7 @@
+# risr 0.2.0
+
+* `plot_overlap()` draws the overlap of databases as a table with numbers and percentages. It needs the package ggplot2.
+
 # risr 0.1.0
 
 First version.
