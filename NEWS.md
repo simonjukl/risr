@@ -1,0 +1,10 @@
+# risr 0.1.0
+
+First version.
+
+* `read_refs()` reads RIS, PubMed (`.nbib`) and `.bib` files into one table with the fields of Zotero. `write_refs()` writes RIS and `.bib`, and `compare_refs()` checks that nothing was lost.
+* `add_tags()`, `remove_tags()`, `rename_tags()`, `has_tag()`, `count_tags()` and `tags_to_column()` work with tags.
+* `match_refs()` and `merge_refs()` find and merge duplicates. The uncertain ones can be decided in the app `review_refs()`.
+* `conflicting_values()`, `review_values()` and `apply_values()` choose between values that differ in the databases.
+* `new_refs()`, `mark_excluded()`, `has_language()` and `check_refs()` prepare records for screening.
+* `prisma_counts()`, `count_sources()` and `count_overlap()` describe the search.

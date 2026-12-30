@@ -25,6 +25,12 @@ Or in a project that uses renv:
 renv::install("simonjukl/risr")
 ```
 
+Both install the newest version. Add a tag to install a specific one, for example to repeat an analysis later. The versions are described in [NEWS.md](NEWS.md):
+
+```r
+remotes::install_github("simonjukl/risr@v0.1.0")
+```
+
 The two apps, `review_refs()` and `review_values()`, also need the package shiny:
 
 ```r
