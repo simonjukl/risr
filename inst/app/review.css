@@ -9,9 +9,11 @@ nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 nav ol { list-style: none; margin: 0; padding: 4px 0; }
 button.jump { display: flex; gap: 6px; width: 100%; padding: 3px 8px; border: 0;
   background: none; text-align: left; }
+/* Decided items step back, so that the remaining ones stand out. */
+button.jump.decided { background: #e3f3e4; color: #595959; }
 button.jump:hover { background: #eee; }
-button.jump[aria-current] { background: #dbe9f9; font-weight: bold; }
-button.jump.decided::after { content: '\2713'; color: #1b6e2d; }
+button.jump[aria-current] { background: #dbe9f9; color: inherit; font-weight: bold; }
+button.jump.decided::after { content: '\2714'; color: #1b6e2d; font-size: 14px; line-height: 1; }
 .label-text { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .number { min-width: 18px; text-align: right; color: #595959; }
 
