@@ -10,12 +10,17 @@ function sendAction(type) {
 
 // Own values -------------------------------------------------------------------
 
+// The value from a database that is used unless the user writes another one.
+function selectedValue(field) {
+  var radio = document.querySelector('.value[name="' + field + '"]:checked');
+  return radio ? radio.parentNode.querySelector('.text') :
+    document.querySelector('.text[data-field="' + field + '"]');
+}
+
 // The text that is copied when the user starts to write.
 function selectedText(field) {
-  var radio = document.querySelector('.value[name="' + field + '"]:checked');
-  var text = radio ? radio.parentNode.querySelector('.text') :
-    document.querySelector('.text[data-field="' + field + '"]');
-  return text ? text.textContent.trim() : '';
+  var value = selectedValue(field);
+  return value ? value.textContent.trim() : '';
 }
 
 // A copy that was not changed is not an own value.
@@ -42,6 +47,29 @@ function markReplaced() {
   document.querySelectorAll('.text').forEach(function(text) {
     text.closest('td').classList.toggle('replaced', text.dataset.field in own);
   });
+  markUnfit();
+}
+
+// Fields that the chosen type does not have in Zotero are dimmed. They stay where
+// they are and can still be chosen, because their values are not lost.
+function markUnfit() {
+  var select = document.querySelector('select.own[name="item_type"]');
+  var value = selectedValue('item_type');
+  var type = select && select.value || value && value.dataset.type;
+  var label = select && select.value ? select.selectedOptions[0].text : selectedText('item_type');
+
+  document.querySelectorAll('th.field[data-types]').forEach(function(header) {
+    var unfit = Boolean(type) && !header.dataset.types.split(' ').includes(type);
+    fieldCells(header).forEach(cell => cell.classList.toggle('unfit', unfit));
+    header.title = (unfit ? 'Zotero has no such field for ' + label.split(' (')[0] +
+      '. Its value is kept in the table and in written files.\n' : '') + 'Drag to change the order';
+  });
+}
+
+// The name of a field and all its values, in both layouts.
+function fieldCells(header) {
+  if (!header.closest('thead')) return Array.from(header.parentNode.cells);
+  return Array.from(header.closest('table').rows).map(row => row.cells[header.cellIndex]);
 }
 
 document.addEventListener('focusin', function(event) {

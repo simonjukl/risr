@@ -55,6 +55,11 @@ td.missing { color: #767676; }
 textarea.own { display: block; resize: none; field-sizing: content; }
 .own::placeholder { color: #767676; }
 td.replaced, td.replaced label:has(:checked) { font-weight: normal; color: #595959; }
+
+/* Fields that the chosen type does not have in Zotero */
+.unfit, .unfit a { color: #666; }
+th.unfit::after { content: 'not in this type'; display: block; font-size: 10px; font-weight: normal; }
+
 .text { min-width: 0; }
 .text.long { display: block; }
 table[data-layout=rows] .text.long { max-height: 11em; overflow-y: auto; }

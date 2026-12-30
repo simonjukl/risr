@@ -177,3 +177,16 @@ test_that("every field can be chosen and has its own label", {
   values$decision <- "wos:2"
   expect_equal(apply_values(refs, values)$url, c("https://b.org", NA, NA))
 })
+
+test_that("the app knows which types have a field", {
+  has_type <- \(field, type) type %in% str_split_1(types_with(field), " ")
+  expect_true(has_type("conference_name", "conferencePaper"))
+  expect_false(has_type("conference_name", "journalArticle"))
+  # Fields with different names in Zotero share one column.
+  expect_true(has_type("publication_title", "bookSection"))
+  expect_true(has_type("publisher", "thesis"))
+  # These belong to every type.
+  expect_null(types_with("creators"))
+  expect_null(types_with("item_type"))
+  expect_null(types_with("tags"))
+})

@@ -63,6 +63,9 @@ dragging their right edge, a double click resets it. Drag the name of a field to
 change the order of fields, a double click on it restores the original order.
 The browser remembers these settings for the next time.
 
+Fields that the chosen type does not have in Zotero are dimmed. Their values can
+still be chosen and are not lost.
+
 All metadata are shown, the less important ones at the end. Tags, other fields,
 the original type and the file are only for information: \code{\link[=merge_refs]{merge_refs()}} has
 already joined the tags and other fields of all records.

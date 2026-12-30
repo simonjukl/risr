@@ -72,7 +72,10 @@ show_records <- function(records, headers, fields, show_cell, show_own = NULL,
       tags$td()
     }
     tags$tr(tags$th(
-      class = "field", `data-field` = field, title = "Drag to change the order", name
+      class = "field", `data-field` = field,
+      # Only where the type can be chosen, values.js dims fields that it does not have.
+      `data-types` = if (!is.null(show_own)) types_with(field),
+      title = "Drag to change the order", name
     ), cells, own)
   }
 
@@ -139,6 +142,13 @@ value_fields <- function() {
   c(main_fields, Abstract = "abstract_note", set_names(rest, labels))
 }
 
+# Types that have the field in Zotero. Creators and the type itself belong to all.
+types_with <- function(field) {
+  if (field %in% field_names) {
+    str_flatten(unique(item_fields$item_type[item_fields$field == field]), " ")
+  }
+}
+
 # These are only shown.
 other_fields <- c(
   Tags = "tags", `Other fields` = "other", `Original type` = "source_type",
@@ -166,6 +176,7 @@ show_text <- function(field, value) {
   shiny::tags$span(
     class = if (field %in% c("abstract_note", "tags", "other")) "text long" else "text",
     `data-field` = field,
+    `data-type` = if (field == "item_type") value,
     switch(field,
       doi = show_link(str_c("https://doi.org/", value), value),
       url = if (str_detect(value, "^https?://")) show_link(value, value) else value,
