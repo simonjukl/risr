@@ -174,17 +174,21 @@ show_values <- function(refs) {
 # One value as text that page.js can find.
 show_text <- function(field, value) {
   shiny::tags$span(
-    class = if (field %in% c("abstract_note", "tags", "other")) "text long" else "text",
+    class = if (field %in% c("abstract_note", "creators", "tags", "other")) "text long" else "text",
     `data-field` = field,
     `data-type` = if (field == "item_type") value,
     switch(field,
       doi = show_link(str_c("https://doi.org/", value), value),
       url = if (str_detect(value, "^https?://")) show_link(value, value) else value,
       item_type = type_label(value),
+      creators = name_lines(value),
       value
     )
   )
 }
+
+# Every name on its own line, review.css keeps the line breaks.
+name_lines <- function(text) str_replace_all(text, fixed("; "), "\n")
 
 show_link <- function(url, text) {
   shiny::tags$a(href = url, target = "_blank", rel = "noopener", text)

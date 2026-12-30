@@ -225,3 +225,26 @@ test_that("the app remembers a removed value", {
     expect_no_match(output$review$html, "&lt;remove&gt;", fixed = TRUE)
   })
 })
+
+test_that("creators can be written on separate lines", {
+  own <- tibble::tibble(
+    title = "One", field = "creators", values = "", decision = NA,
+    own = "Doe, Jane\n Roe, R. (editor)\n\nWHO\n", ids = "scopus:1 | wos:2"
+  )
+  creators <- apply_values(merged, own)$creators[[1]]
+  expect_equal(creators$family, c("Doe", "Roe", NA))
+  expect_equal(creators$role, c("author", "editor", "author"))
+  expect_equal(creators$literal, c(NA, NA, "WHO"))
+
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  shiny::testServer(review_values(merged, file), {
+    session$setInputs(action = list(
+      type = "use", picks = list(), own = list(creators = "Doe, Jane\nWHO")
+    ))
+    session$setInputs(action = list(type = "jump", group = "1"))
+    expect_match(output$review$html, "Doe, Jane\nWHO</textarea>", fixed = TRUE)
+  })
+  # One line of the file for one value.
+  expect_equal(read_values(file)$own[read_values(file)$field == "creators"], "Doe, Jane; WHO")
+})

@@ -76,10 +76,14 @@ that record. Use it when the type, publication and pages should come from one
 record, then change single values if needed.
 
 An own value replaces the selected one. A click into its empty field copies the
-selected value, so it is enough to correct it. Delete the whole text to remove the
-value from the article, the crossed out values then show that nothing will be
-used. \code{Esc} returns to the selected value. Write creators as
-\verb{Doe, Jane; Roe, Richard (editor)}, a name without a comma is an institution.
+selected value, so it is enough to correct it; \code{Esc} returns to the selected one.
+Write every creator on a separate line, such as \verb{Doe, Jane} or
+\verb{Roe, Richard (editor)}. A name without a comma is an institution. \code{Enter} starts
+a new line there, so use \code{Ctrl} + \code{Enter} to save the article.
+
+Click the bin next to a field to remove its value from the article, another click
+takes it back. Deleting the whole text does the same. The values from databases
+are then crossed out.
 Types are shown with their names in Zotero and in \code{.bib}, where BibTeX goes first
 if BibLaTeX has a different one.
 

@@ -37,10 +37,14 @@
 #' record, then change single values if needed.
 #'
 #' An own value replaces the selected one. A click into its empty field copies the
-#' selected value, so it is enough to correct it. Delete the whole text to remove the
-#' value from the article, the crossed out values then show that nothing will be
-#' used. `Esc` returns to the selected value. Write creators as
-#' `Doe, Jane; Roe, Richard (editor)`, a name without a comma is an institution.
+#' selected value, so it is enough to correct it; `Esc` returns to the selected one.
+#' Write every creator on a separate line, such as `Doe, Jane` or
+#' `Roe, Richard (editor)`. A name without a comma is an institution. `Enter` starts
+#' a new line there, so use `Ctrl` + `Enter` to save the article.
+#'
+#' Click the bin next to a field to remove its value from the article, another click
+#' takes it back. Deleting the whole text does the same. The values from databases
+#' are then crossed out.
 #' Types are shown with their names in Zotero and in `.bib`, where BibTeX goes first
 #' if BibLaTeX has a different one.
 #'
@@ -261,7 +265,16 @@ read_values <- function(values, call = rlang::caller_env()) {
   }
   # The column can be left out.
   values$own <- values[["own"]] %||% rep(NA_character_, nrow(values))
-  mutate(values, across(c("decision", "own"), \(x) na_if(str_squish(as.character(x)), "")))
+  values |>
+    mutate(
+      decision = na_if(str_squish(as.character(.data$decision)), ""),
+      own = na_if(clean_own(as.character(.data$own), .data$field), "")
+    )
+}
+
+# Creators can be on separate lines.
+clean_own <- function(own, field) {
+  str_squish(if_else(field == "creators", str_replace_all(own, "\\s*\\n\\s*", "; "), own))
 }
 
 # App --------------------------------------------------------------------------
@@ -382,8 +395,8 @@ values_server <- function(conflicts, shown, current, saved, file) {
         picks <- shown_now$selected
         clicked <- unlist(input$action$picks)
         picks[names(clicked)] <- as.integer(clicked)
-        own <- unlist(input$action$own)
-        own <- set_names(str_squish(own), names(own))
+        own <- unlist(input$action$own) %||% character()
+        own <- set_names(clean_own(own, names(own) %||% character()), names(own))
         choices(save_picks(
           choices(), picks, own[own != ""], shown_now$records, shown_now$selected,
           shown_now$title, shown_now$required
@@ -450,10 +463,15 @@ show_article <- function(article) {
       )
     } else {
       is_removed <- own %in% remove_mark
-      tags$textarea(
-        class = "own", name = field, rows = 1, `aria-label` = label,
-        `data-removed` = if (is_removed) NA,
-        placeholder = "edit", if (is_removed) "" else coalesce(own, "")
+      text <- if (is_removed) "" else coalesce(own, "")
+      tags$div(
+        class = "own-value",
+        tags$textarea(
+          class = "own", name = field, rows = 1, `aria-label` = label,
+          `data-removed` = if (is_removed) NA, placeholder = "edit",
+          if (field == "creators") name_lines(text) else text
+        ),
+        if (!all(is.na(records[[field]]))) remove_button(field, name)
       )
     })
   }
@@ -463,6 +481,19 @@ show_article <- function(article) {
       "item_type", "title", "creators", "date", "publication_title", "volume",
       "issue", "pages", "doi"
     )
+  )
+}
+
+# A bin that can be switched on and off.
+remove_button <- function(field, name) {
+  shiny::tags$button(
+    type = "button", class = "remove", value = field, `aria-pressed` = "false",
+    `aria-label` = str_c("Remove the value: ", name),
+    shiny::HTML(str_c(
+      '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" ',
+      'stroke="currentColor" stroke-width="1.4" stroke-linecap="round">',
+      '<path d="M2.5 4h11M6 4V2.3h4V4M4 4l.7 9.7h6.6L12 4M6.7 6.7v4.5M9.3 6.7v4.5"/></svg>'
+    ))
   )
 }
 

@@ -39,6 +39,7 @@ function clearOwn(inputs) {
   inputs.forEach(function(input) {
     input.value = '';
     delete input.dataset.copied;
+    delete input.dataset.kept;
     input.removeAttribute('data-removed');
   });
   markReplaced();
@@ -55,8 +56,14 @@ function markReplaced() {
   });
   document.querySelectorAll('textarea.own').forEach(function(input) {
     var removed = input.matches('[data-removed]');
-    input.placeholder = removed ? 'removed (Esc: undo)' : 'edit';
-    input.title = removed ? 'The article will have no value here. Click here and press Esc to undo.' : '';
+    input.placeholder = removed ? 'removed' : 'edit';
+    input.title = input.name === 'creators' ? 'One name per line. Ctrl + Enter saves the article.' : '';
+    // For browsers that cannot fit the field to its text.
+    input.rows = input.value.split('\n').length;
+    var button = input.parentNode.querySelector('.remove');
+    if (!button) return;
+    button.setAttribute('aria-pressed', removed);
+    button.title = removed ? 'Take the value back' : 'Remove the value from the article';
   });
   markUnfit();
 }
@@ -83,10 +90,23 @@ function fieldCells(header) {
   return Array.from(header.closest('table').rows).map(row => row.cells[header.cellIndex]);
 }
 
+// The bin next to a field. An own value is kept for the case that it is switched off.
+function toggleRemoved(input) {
+  if (input.toggleAttribute('data-removed')) {
+    input.dataset.kept = input.value;
+    input.value = '';
+  } else {
+    input.value = input.dataset.kept || '';
+    delete input.dataset.kept;
+  }
+  markReplaced();
+}
+
 document.addEventListener('focusin', function(event) {
   var input = event.target;
   if (!input.matches('textarea.own:not([data-removed])') || input.value) return;
   input.value = input.dataset.copied = selectedText(input.name);
+  input.rows = input.value.split('\n').length;
 });
 
 document.addEventListener('focusout', function(event) {
@@ -125,11 +145,15 @@ function selectRecord(number) {
 document.addEventListener('click', function(event) {
   var button = event.target.closest('button.whole');
   if (button) { selectRecord(button.value); button.blur(); }
+  var bin = event.target.closest('button.remove');
+  if (bin) { toggleRemoved(bin.parentNode.querySelector('.own')); bin.blur(); }
 });
 
 document.addEventListener('keydown', function(event) {
-  // Enter on a button, a link or a list does what it always does.
-  if (event.key === 'Enter' && !event.repeat && !event.target.closest('button, a, select')) {
+  // Enter on a button, a link or a list does what it always does. Creators are on
+  // separate lines, so it starts a new one there.
+  var newLine = event.target.matches('.own[name="creators"]') && !event.ctrlKey && !event.metaKey;
+  if (event.key === 'Enter' && !event.repeat && !newLine && !event.target.closest('button, a, select')) {
     event.preventDefault();
     sendAction('use');
   }

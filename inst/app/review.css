@@ -56,6 +56,13 @@ td.missing { color: #767676; }
 .own { width: 100%; padding: 1px 4px; border: 1px solid #949494; border-radius: 2px; background: #fff; }
 textarea.own { display: block; resize: none; field-sizing: content; }
 .own::placeholder { color: #767676; }
+/* The bin goes under the field when there is no space next to it. */
+.own-value { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px; }
+.own-value .own { flex: 1 1 45px; width: 0; min-width: 0; }
+button.remove { display: flex; padding: 3px; border: 1px solid transparent; border-radius: 2px;
+  background: none; color: #595959; }
+button.remove:hover { background: #eee; color: #b3261e; }
+button.remove[aria-pressed=true] { background: #b3261e; color: #fff; }
 textarea.own[data-removed] { border-color: #b3261e; }
 textarea.own[data-removed]::placeholder { color: #b3261e; }
 td.removed .text { text-decoration: line-through; }
@@ -67,4 +74,5 @@ th.unfit::after { content: 'not in this type'; display: block; font-size: 10px; 
 
 .text { min-width: 0; }
 .text.long { display: block; }
+.text[data-field=creators] { white-space: pre-line; }
 table[data-layout=rows] .text.long { max-height: 11em; overflow-y: auto; }
