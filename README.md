@@ -87,6 +87,8 @@ compare_refs(to_screen, read_refs("to_screen.ris"))
 
 The result lists lost, added and changed values. It is empty when both tables are the same.
 
+Both apps show the records in columns. Use the button Rows, or `layout = "rows"`, to turn the table around.
+
 ## Repeat the search later
 
 ```r

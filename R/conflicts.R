@@ -16,6 +16,11 @@
 #' | Use selected | `Enter` | save the selected values and go on |
 #' | Back | `b` | return to the previous article |
 #' | Skip | `k` | go on without a decision |
+#' | Rows, Columns | `l` | turn the table around |
+#'
+#' The list on the left shows all articles, those with a tick are decided. Click an
+#' article to go to it. The width of the list and of the columns can be changed by
+#' dragging their right edge, a double click resets it.
 #'
 #' A click on the name of a database, or its key `1` to `9`, selects all values of
 #' that record. Use it when the type, publication and pages should come from one
@@ -28,10 +33,12 @@
 #' @param refs Table from [merge_refs()] with the original records in
 #'   `merged_from`.
 #' @param fields Which fields have to be checked, any of `"item_type"`, `"title"`,
-#'   `"creators"`, `"date"`, `"publication_title"`, `"volume"`, `"issue"`,
-#'   `"pages"`, `"language"` and `"doi"`.
+#'   `"creators"`, `"date"`, `"publication_title"`, `"conference_name"`,
+#'   `"series"`, `"volume"`, `"issue"`, `"pages"`, `"publisher"`, `"language"`,
+#'   `"doi"`, `"pmid"`, `"issn"` and `"isbn"`.
 #' @param file Path to a `.csv` file with the choices. It is created if it does not
 #'   exist.
+#' @param layout Show the records in `"columns"` or in `"rows"` at first?
 #' @param values Table with the choices, or a path to a `.csv` file.
 #'
 #' @return `conflicting_values()` returns a tibble with one row per article and
@@ -68,8 +75,9 @@ conflicting_values <- function(refs, fields = "item_type") {
 # apply_values().
 value_fields <- c(
   Type = "item_type", Title = "title", Authors = "creators", Date = "date",
-  Publication = "publication_title", Volume = "volume", Issue = "issue",
-  Pages = "pages", Language = "language", DOI = "doi"
+  Publication = "publication_title", Conference = "conference_name", Series = "series",
+  Volume = "volume", Issue = "issue", Pages = "pages", Publisher = "publisher",
+  Language = "language", DOI = "doi", PMID = "pmid", ISSN = "issn", ISBN = "isbn"
 )
 
 check_fields <- function(fields, call = rlang::caller_env()) {
@@ -185,7 +193,9 @@ read_values <- function(values, call = rlang::caller_env()) {
 
 #' @rdname conflicting_values
 #' @export
-review_values <- function(refs, file, fields = "item_type") {
+review_values <- function(refs, file, fields = "item_type",
+                          layout = c("columns", "rows")) {
+  layout <- rlang::arg_match(layout)
   rlang::check_installed("shiny", reason = "to review values in an app.")
   saved <- if (file.exists(file)) read_values(file)
   shown <- show_originals(refs)
@@ -196,7 +206,8 @@ review_values <- function(refs, file, fields = "item_type") {
     abort("There are no different values to review.")
   }
   current <- show_values(complete_refs(refs))
-  shiny::shinyApp(values_ui(), values_server(conflicts, shown, current, saved, file))
+  titles <- distinct(conflicts, .data$group, .data$title)$title
+  shiny::shinyApp(values_ui(titles, layout), values_server(conflicts, shown, current, saved, file))
 }
 
 # Take the decisions from the saved choices about the same articles.
@@ -248,9 +259,13 @@ save_picks <- function(saved, picks, records, selected, title, required) {
 }
 
 values_server <- function(conflicts, shown, current, saved, file) {
+  # Shared by all sessions, so that nothing is lost when the page is reloaded or
+  # opened twice.
+  choices <- shiny::reactiveVal(saved)
+
   function(input, output, session) {
     state <- shiny::reactiveValues(
-      saved = saved, group = next_group(fill_decisions(conflicts, saved))
+      group = next_group(fill_decisions(conflicts, shiny::isolate(choices())))
     )
     n_groups <- max(conflicts$group)
 
@@ -261,7 +276,7 @@ values_server <- function(conflicts, shown, current, saved, file) {
       now <- current[rows$record[1], ]
       list(
         records = records, title = rows$title[1], required = rows$field,
-        selected = select_values(records, now, state$saved)
+        selected = select_values(records, now, choices())
       )
     })
 
@@ -271,6 +286,8 @@ values_server <- function(conflicts, shown, current, saved, file) {
 
       if (action == "back") {
         state$group <- if (is.na(group)) n_groups else max(group - 1, 1)
+      } else if (action == "jump") {
+        state$group <- as.integer(input$action$group)
       } else if (is.na(group)) {
         return()
       } else if (action == "skip") {
@@ -280,49 +297,50 @@ values_server <- function(conflicts, shown, current, saved, file) {
         picks <- shown_now$selected
         clicked <- unlist(input$action$picks)
         picks[names(clicked)] <- as.integer(clicked)
-        state$saved <- save_picks(
-          state$saved, picks, shown_now$records, shown_now$selected,
+        choices(save_picks(
+          choices(), picks, shown_now$records, shown_now$selected,
           shown_now$title, shown_now$required
-        )
-        save_file(write_table(state$saved, file), file)
-        state$group <- next_group(fill_decisions(conflicts, state$saved), group)
+        ))
+        save_file(write_table(choices(), file), file)
+        state$group <- next_group(fill_decisions(conflicts, choices()), group)
       }
     })
 
-    shiny::observeEvent(input$close, shiny::stopApp(invisible(state$saved)))
+    shiny::observe(update_sidebar(
+      session, state$group, is_decided(fill_decisions(conflicts, choices()))
+    ))
+    shiny::observeEvent(input$close, shiny::stopApp(invisible(choices())))
 
     output$review <- shiny::renderUI({
       if (is.na(state$group)) show_end(file) else show_article(article())
     })
     output$progress <- shiny::renderText({
-      decided <- sum(is_decided(fill_decisions(conflicts, state$saved)))
+      decided <- sum(is_decided(fill_decisions(conflicts, choices())))
       show_progress("Article ", state$group, n_groups, decided)
     })
   }
 }
 
-# One database per column. Fields that differ have a radio button in every cell.
+# Fields that differ have a radio button in every cell.
 show_article <- function(article) {
   tags <- shiny::tags
   records <- article$records
 
+  # Selects everything from one record, so that its values stay together.
+  headers <- map(seq_len(nrow(records)), \(i) {
+    tags$button(
+      type = "button", class = "whole", value = i, title = "Select all values of this record",
+      records$database[i], tags$kbd(i)
+    )
+  })
   show_cell <- function(i, field) {
     values <- records[[field]]
-    value <- values[i]
-    if (is.na(value)) {
-      return(tags$td(class = "missing", "\u2013"))
-    }
-    text <- if (field == "doi") {
-      tags$a(href = str_c("https://doi.org/", value), target = "_blank", rel = "noopener", value)
-    } else {
-      value
-    }
+    text <- if (field == "doi") show_doi(values[i]) else values[i]
     if (n_distinct(values, na.rm = TRUE) == 1) {
       return(tags$td(text))
     }
     is_conflict <- n_distinct(simplify_value(values, field), na.rm = TRUE) > 1
     tags$td(class = if (is_conflict) "differs", tags$label(
-      class = "pick-value",
       tags$input(
         type = "radio", class = "value", name = field, value = i,
         checked = if (i %in% article$selected[[field]]) NA
@@ -330,61 +348,16 @@ show_article <- function(article) {
       tags$span(text)
     ))
   }
-
-  rows <- seq_len(nrow(records))
-  show_field <- function(field, name) {
-    tags$tr(tags$th(name), map(rows, \(i) show_cell(i, field)))
-  }
-  # Selects everything from one record, so that its values stay together.
-  show_database <- function(i) {
-    tags$th(tags$button(
-      type = "button", class = "whole", value = i, title = "Select all values of this record",
-      records$database[i], tags$kbd(i)
-    ))
-  }
-
-  tags$table(
-    class = "values",
-    tags$thead(tags$tr(tags$th(), map(rows, show_database))),
-    tags$tbody(
-      map2(value_fields, names(value_fields), show_field) |> unname(),
-      tags$tr(tags$th("Abstract"), map(rows, \(i) {
-        tags$td(class = if (is.na(records$abstract[i])) "missing", coalesce(records$abstract[i], "\u2013"))
-      }))
-    )
-  )
+  show_records(records, headers, value_fields, show_cell, records$abstract)
 }
 
-values_ui <- function() {
+values_ui <- function(labels, layout) {
   review_page(
     title = "Review values", heading = "Which values are right?",
     buttons = list(
       review_button("use", "Use selected", "Enter"), review_button("back", "Back", "b"),
       review_button("skip", "Skip", "k")
     ),
-    script = values_js
+    labels = labels, script = "values.js", layout = layout
   )
 }
-
-values_js <- "
-  function sendAction(type) {
-    var picks = {};
-    document.querySelectorAll('.value:checked').forEach(x => picks[x.name] = x.value);
-    Shiny.setInputValue('action', {type: type, picks: picks}, {priority: 'event'});
-  }
-  function selectRecord(number) {
-    document.querySelectorAll('.value[value=\"' + number + '\"]').forEach(x => x.checked = true);
-  }
-  document.addEventListener('click', function(event) {
-    var button = event.target.closest('button.whole');
-    if (button) { selectRecord(button.value); button.blur(); }
-  });
-  document.addEventListener('keydown', function(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    // Enter on a button or a link does what it always does.
-    if (event.key === 'Enter' && !event.target.closest('button, a, summary')) sendAction('use');
-    var keys = {b: 'back', k: 'skip'};
-    if (keys[event.key]) sendAction(keys[event.key]);
-    if (/^[1-9]$/.test(event.key)) selectRecord(event.key);
-  });
-"

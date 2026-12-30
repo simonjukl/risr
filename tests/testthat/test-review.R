@@ -51,7 +51,7 @@ test_that("a file that cannot be saved does not stop the app", {
   shiny::testServer(review_refs(refs, missing_folder), {
     session$setInputs(action = list(type = "same", rows = list()))
     expect_equal(state$group, 2)
-    expect_equal(state$decisions$decision[1:3], rep("a", 3))
+    expect_match(output$progress, "1 decided")
   })
 })
 
@@ -67,6 +67,9 @@ test_that("the app saves every decision and continues where it ended", {
     expect_equal(state$group, 2)
     act(session, "back")
     expect_equal(state$group, 1)
+    session$setInputs(action = list(type = "jump", group = "2"))
+    expect_equal(state$group, 2)
+    session$setInputs(action = list(type = "jump", group = "1"))
     act(session, "different")
     expect_equal(state$group, 2)
   })
@@ -78,4 +81,18 @@ test_that("the app saves every decision and continues where it ended", {
 
   expect_equal(nrow(merge_refs(refs, file)), 4)
   expect_error(review_refs(refs[4, ], file), "no uncertain")
+})
+
+test_that("decisions stay when the page is reloaded", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  app <- review_refs(refs, file)
+  same <- list(type = "same", rows = list())
+
+  shiny::testServer(app, session$setInputs(action = same))
+  shiny::testServer(app, {
+    expect_equal(state$group, 2)
+    session$setInputs(action = same)
+  })
+  expect_false(anyNA(read_decisions(file)$decision))
 })

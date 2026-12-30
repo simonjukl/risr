@@ -4,13 +4,15 @@
 \alias{review_refs}
 \title{Review uncertain duplicates in an app}
 \usage{
-review_refs(refs, file)
+review_refs(refs, file, layout = c("columns", "rows"))
 }
 \arguments{
 \item{refs}{Table of records with the column \code{article} from \code{\link[=match_refs]{match_refs()}}.}
 
 \item{file}{Path to a \code{.csv} file with decisions. It is created if it does not
 exist, otherwise the review continues.}
+
+\item{layout}{Show the records in \code{"columns"} or in \code{"rows"} at first?}
 }
 \value{
 A Shiny app, which starts when it is printed. Then use the file in
@@ -30,11 +32,16 @@ to the first group without a decision.
    Don't know \tab \code{n} \tab the remaining articles stay apart, as \verb{?} \cr
    Back \tab \code{b} \tab return to the previous group \cr
    Skip \tab \code{k} \tab go on without a decision \cr
+   Rows, Columns \tab \code{l} \tab turn the table around \cr
 }
 
 
-Articles can be ticked also by the keys \code{1} to \code{9}. A decided group can be
+The list on the left shows all groups, those with a tick are decided. Click a
+group to go to it. Articles can be ticked also by the keys \code{1} to \code{9}. A decided group can be
 decided again, the new decision replaces the old one.
+
+The width of the list and of the columns can be changed by dragging their right
+edge, a double click resets it.
 
 The app needs the package shiny.
 }

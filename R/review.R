@@ -12,15 +12,21 @@
 #' | Don't know | `n` | the remaining articles stay apart, as `?` |
 #' | Back | `b` | return to the previous group |
 #' | Skip | `k` | go on without a decision |
+#' | Rows, Columns | `l` | turn the table around |
 #'
-#' Articles can be ticked also by the keys `1` to `9`. A decided group can be
+#' The list on the left shows all groups, those with a tick are decided. Click a
+#' group to go to it. Articles can be ticked also by the keys `1` to `9`. A decided group can be
 #' decided again, the new decision replaces the old one.
+#'
+#' The width of the list and of the columns can be changed by dragging their right
+#' edge, a double click resets it.
 #'
 #' The app needs the package shiny.
 #'
 #' @param refs Table of records with the column `article` from [match_refs()].
 #' @param file Path to a `.csv` file with decisions. It is created if it does not
 #'   exist, otherwise the review continues.
+#' @param layout Show the records in `"columns"` or in `"rows"` at first?
 #'
 #' @return A Shiny app, which starts when it is printed. Then use the file in
 #'   [merge_refs()].
@@ -33,15 +39,19 @@
 #'   review_refs(refs, "decisions.csv")
 #'   merge_refs(refs, "decisions.csv")
 #' }
-review_refs <- function(refs, file) {
+review_refs <- function(refs, file, layout = c("columns", "rows")) {
+  layout <- rlang::arg_match(layout)
   rlang::check_installed("shiny", reason = "to review duplicates in an app.")
   previous <- if (file.exists(file)) read_decisions(file)
   decisions <- uncertain_refs(refs, previous)
   if (nrow(decisions) == 0) {
     abort("There are no uncertain duplicates to review.")
   }
+  groups <- summarise(
+    decisions, label = str_c(first(.data$title), " (", n(), ")"), .by = "group"
+  )
   shiny::shinyApp(
-    review_ui(),
+    review_ui(groups$label, layout),
     review_server(decisions, unused_decisions(decisions, previous), file)
   )
 }
@@ -106,10 +116,12 @@ next_group <- function(decisions, current = 0) {
 # App --------------------------------------------------------------------------
 
 review_server <- function(decisions, unused, file) {
+  # Shared by all sessions, so that nothing is lost when the page is reloaded or
+  # opened twice.
+  current <- shiny::reactiveVal(decisions)
+
   function(input, output, session) {
-    state <- shiny::reactiveValues(
-      decisions = decisions, group = next_group(decisions)
-    )
+    state <- shiny::reactiveValues(group = next_group(shiny::isolate(current())))
     n_groups <- max(decisions$group)
 
     shiny::observeEvent(input$action, {
@@ -120,101 +132,65 @@ review_server <- function(decisions, unused, file) {
         state$group <- if (is.na(group)) n_groups else max(group - 1, 1)
       } else if (action == "skip") {
         state$group <- if (is.na(group) || group == n_groups) NA else group + 1
+      } else if (action == "jump") {
+        state$group <- as.integer(input$action$group)
       } else if (!is.na(group)) {
         # The app sends numbers of rows as texts.
         ticked <- as.integer(unlist(input$action$rows))
-        state$decisions <- decide_group(state$decisions, group, action, ticked)
-        save_file(write_decisions(bind_rows(state$decisions, unused), file), file)
-        if (is_decided(state$decisions)[group]) {
-          state$group <- next_group(state$decisions, group)
+        current(decide_group(current(), group, action, ticked))
+        save_file(write_decisions(bind_rows(current(), unused), file), file)
+        if (is_decided(current())[group]) {
+          state$group <- next_group(current(), group)
         }
       }
     })
 
-    shiny::observeEvent(input$close, shiny::stopApp(invisible(state$decisions)))
+    shiny::observe(update_sidebar(session, state$group, is_decided(current())))
+    shiny::observeEvent(input$close, shiny::stopApp(invisible(current())))
 
     output$review <- shiny::renderUI({
       if (is.na(state$group)) {
         return(show_end(file))
       }
-      show_group(filter(state$decisions, .data$group == state$group))
+      show_group(filter(current(), .data$group == state$group))
     })
     output$progress <- shiny::renderText({
-      decided <- sum(is_decided(state$decisions))
+      decided <- sum(is_decided(current()))
       show_progress("Group ", state$group, n_groups, decided)
     })
   }
 }
 
-# Excel locks an open file. The decisions stay in the app and the next successful
-# saving writes all of them.
-save_file <- function(saving, file) {
-  tryCatch(
-    suppressWarnings(saving),
-    error = \(e) shiny::showNotification(
-      str_c("Could not save ", basename(file), ". Is it open in another program?"),
-      type = "error", duration = NULL
-    )
-  )
-}
-
-show_end <- function(file) {
-  shiny::tags$p("Everything has been shown. The decisions are in ", shiny::tags$code(file), ".")
-}
-
-show_progress <- function(name, group, n_groups, decided) {
-  position <- if (is.na(group)) "" else str_c(name, group, " of ", n_groups, ", ")
-  str_c(position, decided, " decided")
-}
-
-show_abstract <- function(abstract, columns, open) {
-  tags <- shiny::tags
-  if (!is.na(abstract)) {
-    tags$tr(class = "abstract", tags$td(), tags$td(), tags$td(
-      colspan = columns,
-      tags$details(open = if (open) NA, tags$summary("Abstract"), abstract)
-    ))
-  }
-}
-
-# One article per row. Columns whose values differ are highlighted.
+# Fields whose values differ are highlighted.
 show_group <- function(group) {
   tags <- shiny::tags
-  columns <- c(
+  fields <- c(
     Title = "title", Author = "author", Date = "date", Publication = "publication_title",
     Volume = "volume", Issue = "issue", Pages = "pages", Type = "item_type",
     Language = "language", DOI = "doi", Databases = "databases"
   )
-  differs <- map_lgl(columns, \(column) {
+  differs <- map_lgl(set_names(fields), \(field) {
     # The databases differ nearly always and it does not mean anything.
-    column != "databases" && n_distinct(coalesce(clean_text(group[[column]]), group[[column]]), na.rm = TRUE) > 1
+    value <- group[[field]]
+    field != "databases" && n_distinct(coalesce(clean_text(value), value), na.rm = TRUE) > 1
   })
-
-  show_row <- function(i) {
-    cells <- map(seq_along(columns), \(j) {
-      value <- group[[columns[j]]][i]
-      class <- if (is.na(value)) "missing" else if (differs[j]) "differs"
-      tags$td(class = class, coalesce(value, "\u2013"))
-    })
-    shiny::tagList(
-      tags$tr(
-        tags$td(tags$label(
-          tags$input(type = "checkbox", class = "pick", value = i), i
-        )),
-        tags$td(class = "decision", coalesce(group$decision[i], "")),
-        cells
-      ),
-      show_abstract(group$abstract_note[i], length(columns), open = nrow(group) <= 3)
+  headers <- map(seq_len(nrow(group)), \(i) {
+    tags$label(
+      tags$input(type = "checkbox", class = "pick", value = i), i,
+      if (!is.na(group$decision[i])) tags$span(str_c("(", group$decision[i], ")"))
+    )
+  })
+  show_cell <- function(i, field) {
+    value <- group[[field]][i]
+    tags$td(
+      class = if (differs[[field]]) "differs",
+      if (field == "doi") show_doi(value) else value
     )
   }
-
-  tags$table(
-    tags$thead(tags$tr(tags$th(), tags$th(), map(names(columns), tags$th))),
-    tags$tbody(map(seq_len(nrow(group)), show_row))
-  )
+  show_records(group, headers, fields, show_cell, group$abstract_note)
 }
 
-review_ui <- function() {
+review_ui <- function(labels, layout) {
   review_page(
     title = "Review duplicates", heading = "Are these the same article?",
     buttons = list(
@@ -222,75 +198,6 @@ review_ui <- function() {
       review_button("unknown", "Don't know", "n"), review_button("back", "Back", "b"),
       review_button("skip", "Skip", "k")
     ),
-    script = review_js
+    labels = labels, script = "duplicates.js", layout = layout
   )
 }
-
-review_button <- function(action, label, key) {
-  shiny::tags$button(
-    type = "button", class = "action", `data-action` = action, label, shiny::tags$kbd(key)
-  )
-}
-
-# The page of both apps. `script` defines sendAction(), which is called by buttons.
-review_page <- function(title, heading, buttons, script) {
-  tags <- shiny::tags
-  shiny::fluidPage(
-    title = title,
-    tags$head(
-      tags$style(shiny::HTML(review_css)),
-      tags$script(shiny::HTML(script)), tags$script(shiny::HTML(buttons_js))
-    ),
-    tags$header(
-      tags$h1(heading),
-      tags$p(shiny::textOutput("progress", inline = TRUE)),
-      buttons,
-      shiny::actionButton("close", "Close")
-    ),
-    shiny::uiOutput("review")
-  )
-}
-
-review_css <- "
-  header { position: sticky; top: 0; background: #fff; padding: 12px 0; z-index: 1; }
-  header h1 { font-size: 22px; margin: 0 0 4px; }
-  button.action { margin-right: 6px; padding: 6px 12px; }
-  kbd { margin-left: 6px; color: #444; background: #eee; box-shadow: none; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 6px 8px; text-align: left; vertical-align: top; }
-  tbody tr:not(.abstract) { border-top: 1px solid #ccc; }
-  td.differs { background: #fff0c2; }
-  label.pick-value { display: flex; gap: 6px; font-weight: normal; margin: 0; cursor: pointer; }
-  label.pick-value:has(:checked) { font-weight: bold; }
-  td.missing { color: #767676; }
-  td.decision { font-weight: bold; }
-  summary { display: list-item; cursor: pointer; }
-  table.values { table-layout: fixed; }
-  table.values th:first-child { width: 110px; }
-  table.values tr { border-top: 1px solid #ccc; }
-  table.values td { overflow-wrap: anywhere; }
-  tr.abstract td { padding-top: 0; color: #333; max-width: 0; }
-"
-
-# One event carries the action and the ticked rows, so that they always belong
-# to the group on the screen.
-review_js <- "
-  function sendAction(type) {
-    var rows = Array.from(document.querySelectorAll('.pick:checked')).map(x => x.value);
-    Shiny.setInputValue('action', {type: type, rows: rows}, {priority: 'event'});
-  }
-  document.addEventListener('keydown', function(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    var keys = {s: 'same', d: 'different', n: 'unknown', b: 'back', k: 'skip'};
-    if (keys[event.key]) sendAction(keys[event.key]);
-    var box = document.querySelectorAll('.pick')[Number(event.key) - 1];
-    if (/^[1-9]$/.test(event.key) && box) box.checked = !box.checked;
-  });
-"
-
-buttons_js <- "
-  document.addEventListener('click', function(event) {
-    var button = event.target.closest('button.action');
-    if (button) { sendAction(button.dataset.action); button.blur(); }
-  });
-"

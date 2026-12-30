@@ -10,20 +10,23 @@ conflicting_values(refs, fields = "item_type")
 
 apply_values(refs, values)
 
-review_values(refs, file, fields = "item_type")
+review_values(refs, file, fields = "item_type", layout = c("columns", "rows"))
 }
 \arguments{
 \item{refs}{Table from \code{\link[=merge_refs]{merge_refs()}} with the original records in
 \code{merged_from}.}
 
 \item{fields}{Which fields have to be checked, any of \code{"item_type"}, \code{"title"},
-\code{"creators"}, \code{"date"}, \code{"publication_title"}, \code{"volume"}, \code{"issue"},
-\code{"pages"}, \code{"language"} and \code{"doi"}.}
+\code{"creators"}, \code{"date"}, \code{"publication_title"}, \code{"conference_name"},
+\code{"series"}, \code{"volume"}, \code{"issue"}, \code{"pages"}, \code{"publisher"}, \code{"language"},
+\code{"doi"}, \code{"pmid"}, \code{"issn"} and \code{"isbn"}.}
 
 \item{values}{Table with the choices, or a path to a \code{.csv} file.}
 
 \item{file}{Path to a \code{.csv} file with the choices. It is created if it does not
 exist.}
+
+\item{layout}{Show the records in \code{"columns"} or in \code{"rows"} at first?}
 }
 \value{
 \code{conflicting_values()} returns a tibble with one row per article and
@@ -50,8 +53,13 @@ can continue later.
    Use selected \tab \code{Enter} \tab save the selected values and go on \cr
    Back \tab \code{b} \tab return to the previous article \cr
    Skip \tab \code{k} \tab go on without a decision \cr
+   Rows, Columns \tab \code{l} \tab turn the table around \cr
 }
 
+
+The list on the left shows all articles, those with a tick are decided. Click an
+article to go to it. The width of the list and of the columns can be changed by
+dragging their right edge, a double click resets it.
 
 A click on the name of a database, or its key \code{1} to \code{9}, selects all values of
 that record. Use it when the type, publication and pages should come from one

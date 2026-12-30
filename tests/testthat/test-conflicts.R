@@ -62,7 +62,8 @@ test_that("the app saves the selected values and continues where it ended", {
   })
   shiny::testServer(review_values(merged, file), {
     expect_equal(state$group, 2)
-    act(session, "back")
+    session$setInputs(action = list(type = "jump", group = "1"))
+    expect_equal(state$group, 1)
     expect_equal(article()$selected[["item_type"]], 1)
     act(session, "use", list(item_type = "2", creators = "2"))
     act(session, "use")
@@ -74,4 +75,18 @@ test_that("the app saves the selected values and continues where it ended", {
   result <- apply_values(merged, file)
   expect_equal(result$item_type, merged$item_type)
   expect_equal(result$creators[[1]]$given, "Jane")
+})
+
+test_that("choices stay when the page is reloaded", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  app <- review_values(merged, file)
+  use <- list(type = "use", picks = list())
+
+  shiny::testServer(app, session$setInputs(action = use))
+  shiny::testServer(app, {
+    expect_equal(state$group, 2)
+    session$setInputs(action = use)
+  })
+  expect_equal(nrow(read_values(file)), 2)
 })
