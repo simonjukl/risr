@@ -9,7 +9,7 @@
 #' After writing, the text is read back and compared with `refs`. If something
 #' could not be stored, a warning says what. The columns `source_file`,
 #' `merged_from` and `article` are not written, and neither are columns that you
-#' have added, such as `excluded`. Use [saveRDS()] to keep everything.
+#' have added, such as `excluded`. Use `readr::write_rds()` to keep everything.
 #'
 #' @param refs Table of records, see [read_refs()].
 #' @param file Path to the new file, with the extension `.ris` or `.bib`.
@@ -43,7 +43,7 @@ write_refs <- function(refs, file, dialect = c("biblatex", "bibtex"), overwrite 
   if (length(extra) > 0) {
     warn(c(
       str_c("These columns are not written to the file: ", str_flatten_comma(extra), "."),
-      i = "Use `saveRDS()` to keep them, or turn them into tags."
+      i = "Use `readr::write_rds()` to keep them, or turn them into tags."
     ))
   }
   lines <- switch(extension, ris = write_ris(complete), bib = write_bib(complete, dialect))

@@ -9,7 +9,7 @@ new_refs(refs, known)
 \arguments{
 \item{refs}{Table with the results of the new search, see \code{\link[=read_refs]{read_refs()}}.}
 
-\item{known}{Table with the records found before, best saved by \code{\link[=saveRDS]{saveRDS()}}.
+\item{known}{Table with the records found before, best saved by \code{readr::write_rds()}.
 Files with merged records do not have the original ones, so a few articles
 may not be recognised.}
 }

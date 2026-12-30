@@ -16,7 +16,9 @@ joined_fields <- c("issn", "isbn", "language")
 # Columns that the user or functions such as mark_excluded() have added.
 extra_columns <- function(refs) {
   setdiff(names(refs), c(
-    text_columns(), "creators", "tags", "other", "source_file", "merged_from", "article"
+    text_columns(), "creators", "tags", "other", "source_file", "merged_from", "article",
+    # It only repeats what `excluded` says.
+    if ("excluded" %in% names(refs)) "is_excluded"
   ))
 }
 

@@ -19,16 +19,19 @@ is \code{TRUE} gives the reason.}
 \item{languages}{Codes or names of languages, such as \code{c("en", "cs")}.}
 }
 \value{
-\code{mark_excluded()} returns \code{refs} with the column \code{excluded}: the name of
-the condition, or \code{NA} for the records that stay. Reasons that are already in
-the column are kept, so the function can be used repeatedly and you can add your
-own. Remove the column first if you have changed the conditions.
+\code{mark_excluded()} returns \code{refs} with the columns \code{excluded}, the name of
+the condition or \code{NA} for the records that stay, and \code{is_excluded}. Reasons that
+are already in \code{excluded} are kept, so the function can be used repeatedly. You
+can also write your own reasons there, \code{mark_excluded(refs)} then updates
+\code{is_excluded}. Remove the column \code{excluded} first if you have changed the
+conditions.
 \code{has_language()} returns a logical vector.
 }
 \description{
 \code{mark_excluded()} takes conditions as \code{\link[dplyr:filter]{dplyr::filter()}} does, but they say what
-to exclude. The name of a condition is the reason, you can choose any. It is
-written to the column \code{excluded} and nothing is removed:
+to exclude. The name of a condition is the reason, you can choose any. Nothing is
+removed, the table only gets two columns: \code{is_excluded} with \code{TRUE} or \code{FALSE},
+and \code{excluded} with the reason.
 }
 \details{
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{refs <- mark_excluded(
@@ -38,8 +41,8 @@ written to the column \code{excluded} and nothing is removed:
   old = date < "2000",
   no_abstract = is.na(abstract_note)
 )
-filter(refs, is.na(excluded))  # for screening
-filter(refs, !is.na(excluded)) # excluded, with the reason
+filter_out(refs, is_excluded) # for screening
+filter(refs, is_excluded)     # excluded, with the reason
 }\if{html}{\out{</div>}}
 
 A condition can use any column of the table, also those that you have added.

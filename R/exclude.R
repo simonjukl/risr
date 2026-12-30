@@ -1,8 +1,9 @@
 #' Mark records that do not need screening
 #'
 #' `mark_excluded()` takes conditions as [dplyr::filter()] does, but they say what
-#' to exclude. The name of a condition is the reason, you can choose any. It is
-#' written to the column `excluded` and nothing is removed:
+#' to exclude. The name of a condition is the reason, you can choose any. Nothing is
+#' removed, the table only gets two columns: `is_excluded` with `TRUE` or `FALSE`,
+#' and `excluded` with the reason.
 #'
 #' ```r
 #' refs <- mark_excluded(
@@ -12,8 +13,8 @@
 #'   old = date < "2000",
 #'   no_abstract = is.na(abstract_note)
 #' )
-#' filter(refs, is.na(excluded))  # for screening
-#' filter(refs, !is.na(excluded)) # excluded, with the reason
+#' filter_out(refs, is_excluded) # for screening
+#' filter(refs, is_excluded)     # excluded, with the reason
 #' ```
 #'
 #' A condition can use any column of the table, also those that you have added.
@@ -31,10 +32,12 @@
 #'   is `TRUE` gives the reason.
 #' @param languages Codes or names of languages, such as `c("en", "cs")`.
 #'
-#' @return `mark_excluded()` returns `refs` with the column `excluded`: the name of
-#'   the condition, or `NA` for the records that stay. Reasons that are already in
-#'   the column are kept, so the function can be used repeatedly and you can add your
-#'   own. Remove the column first if you have changed the conditions.
+#' @return `mark_excluded()` returns `refs` with the columns `excluded`, the name of
+#'   the condition or `NA` for the records that stay, and `is_excluded`. Reasons that
+#'   are already in `excluded` are kept, so the function can be used repeatedly. You
+#'   can also write your own reasons there, `mark_excluded(refs)` then updates
+#'   `is_excluded`. Remove the column `excluded` first if you have changed the
+#'   conditions.
 #'   `has_language()` returns a logical vector.
 #' @export
 #' @examples
@@ -75,6 +78,7 @@ mark_excluded <- function(refs, ...) {
 
   before <- as.character(refs[["excluded"]] %||% rep(NA_character_, nrow(refs)))
   refs$excluded <- reduce(unname(reasons), coalesce, .init = before)
+  refs$is_excluded <- !is.na(refs$excluded)
   refs
 }
 

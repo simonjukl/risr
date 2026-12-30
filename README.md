@@ -75,6 +75,7 @@ Say that you searched three databases and saved the exports as `pubmed.nbib`, `s
 library(risr)
 library(dplyr)
 library(purrr)
+library(readr)
 
 prepare <- function(file, source) {
   read_refs(file) |>
@@ -129,7 +130,7 @@ The first app asks whether several records are one article, the second one asks 
 
 ### Exclude and count
 
-Mark what does not need screening. The conditions work as in `filter()`, but they say what to exclude. Their names are up to you and are written in the column `excluded` as the reason. Nothing is removed:
+Mark what does not need screening. The conditions work as in `filter()`, but they say what to exclude. Their names are up to you and are written in the column `excluded` as the reason. Nothing is removed, the column `is_excluded` says which records are out:
 
 ```r
 unique_refs <- mark_excluded(
@@ -178,13 +179,13 @@ check_refs(unique_refs)
 Save the table for further work in R. It keeps everything, including the original records:
 
 ```r
-saveRDS(unique_refs, "unique_refs.rds")
+write_rds(unique_refs, "unique_refs.rds")
 ```
 
 Write the articles that were not excluded to a file for Zotero:
 
 ```r
-to_screen <- filter(unique_refs, is.na(excluded))
+to_screen <- filter_out(unique_refs, is_excluded)
 write_refs(to_screen, "to_screen.ris")
 ```
 
@@ -205,7 +206,7 @@ compare_refs(to_screen, read_refs("to_screen.ris"))
 Only the records of articles that were not found before stay:
 
 ```r
-new_refs(refs, known = readRDS("unique_refs.rds"))
+new_refs(refs, known = read_rds("unique_refs.rds"))
 ```
 
 ## Convert a file

@@ -8,7 +8,7 @@
 #' are compared too, so an article is recognised in any database.
 #'
 #' @param refs Table with the results of the new search, see [read_refs()].
-#' @param known Table with the records found before, best saved by [saveRDS()].
+#' @param known Table with the records found before, best saved by `readr::write_rds()`.
 #'   Files with merged records do not have the original ones, so a few articles
 #'   may not be recognised.
 #'
