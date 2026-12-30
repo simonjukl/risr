@@ -12,90 +12,191 @@ All formats are converted through one table, where each row is a record and the 
 
 ## Installation
 
-Download the repository and run this in its folder:
+Install the package from GitHub:
 
 ```r
-# install.packages("devtools")
-devtools::install()
+# install.packages("remotes")
+remotes::install_github("simonjukl/risr")
 ```
+
+Or in a project that uses renv:
+
+```r
+renv::install("simonjukl/risr")
+```
+
+The two apps, `review_refs()` and `review_values()`, also need the package shiny:
+
+```r
+install.packages("shiny")
+```
+
+## Functions
+
+| function | what it does |
+| --- | --- |
+| **Read and write** | |
+| `read_refs()` | reads RIS, `.nbib` and `.bib` files into one table |
+| `write_refs()` | writes the table to a RIS or `.bib` file |
+| `compare_refs()` | lists lost, added and changed values between two tables |
+| **Tags** | |
+| `add_tags()` | adds your own tags to all records |
+| `remove_tags()` | removes all tags, or those that match a pattern |
+| `rename_tags()` | renames tags and joins their variants |
+| `has_tag()` | finds records with a tag, for use in `filter()` |
+| `count_tags()` | counts how many records have each tag |
+| `tags_to_column()` | turns tags with a prefix, such as `src:`, into a column |
+| **Duplicates** | |
+| `match_refs()` | finds records of the same article and numbers the articles |
+| `uncertain_refs()` | lists articles that have the same title but may be different |
+| `review_refs()` | opens an app where you decide whether they are the same article |
+| `read_decisions()`, `write_decisions()` | read and write the file with these decisions |
+| `merge_refs()` | joins the records of each article into one |
+| **Different values** | |
+| `conflicting_values()` | lists merged articles whose databases differ, for example in the type |
+| `review_values()` | opens an app where you choose, rewrite or remove their values |
+| `apply_values()` | puts the chosen values into the table |
+| **Screening and reporting** | |
+| `new_refs()` | keeps only articles that an earlier search did not find |
+| `mark_excluded()` | marks records by language, journal or type and removes nothing |
+| `check_refs()` | lists missing and suspicious values |
+| `prisma_counts()` | counts records for the PRISMA diagram |
+| `count_sources()` | counts the articles of each database, and those that only it has |
+| `count_overlap()` | counts articles by the databases that found them |
 
 ## From exports to Zotero
 
-Say that you searched three databases and saved the exports as `pubmed.nbib`, `scopus.ris` and `wos.ris`.
+### Read the exports
+
+Say that you searched three databases and saved the exports as `pubmed.nbib`, `scopus.ris` and `wos.ris`. Databases add many keywords, which would flood the tags in Zotero. This function reads one file and replaces the keywords by two tags of your own, the database and the search:
 
 ```r
 library(risr)
 library(dplyr)
 library(purrr)
 
-# Replace the keywords from databases by your own tags: the database and the search.
 prepare <- function(file, source) {
   read_refs(file) |>
     remove_tags() |>
     add_tags(c(paste0("src:", source), "q:A"))
 }
+```
 
+Use it on all files and join them into one table:
+
+```r
 refs <- list(pubmed = "pubmed.nbib", scopus = "scopus.ris", wos = "wos.ris") |>
   imap(prepare) |>
   list_rbind()
+```
 
-# Find duplicates. Records with the same number in `article` are one article.
+### Find and merge duplicates
+
+`match_refs()` only adds the column `article` with a number. If three databases found the same article, its three records get the same number. Nothing is merged yet, so you can look at the result:
+
+```r
 matched <- match_refs(refs)
 
-# Check them before merging.
 matched |>
   filter(n() > 1, .by = article) |>
   arrange(article) |>
   select(article, title, date, pages, doi, source_file)
+```
 
-# Decide about articles with the same title that may not be the same. The app
-# needs the package shiny and saves every decision to the file at once.
+Some records have the same title but may be different articles, for example an editorial or a conference abstract and a later paper. `review_refs()` opens an app where you decide about them. Every decision is saved to the file at once, so you can stop and continue later:
+
+```r
 review_refs(matched, "decisions.csv")
+```
 
+Then merge each article into one record. Missing values are filled in from the other databases and the original records stay in the column `merged_from`:
+
+```r
 unique_refs <- merge_refs(matched, "decisions.csv")
+```
 
-# The databases can disagree, for example about a conference paper and an article.
-# Choose the right values of single fields or a whole record, write your own, or remove them.
+### Choose the right values
+
+The databases can disagree about a merged article. One has it as a conference paper, another one as a journal article. `review_values()` opens a second app, where you choose the right value of each field, write your own, or remove it:
+
+```r
 review_values(unique_refs, "values.csv")
 unique_refs <- apply_values(unique_refs, "values.csv")
+```
 
-# Mark what does not need screening. Nothing is removed.
+The first app asks whether several records are one article, the second one asks which values that article should have. In both, the button Rows, or `layout = "rows"`, turns the table around.
+
+### Exclude and count
+
+Mark what does not need screening. Nothing is removed, the reason is written in the column `excluded`:
+
+```r
 unique_refs <- mark_excluded(unique_refs, languages = c("en", "cs"))
+```
 
-# Counts for the PRISMA diagram and the contribution of each database.
+Count the records for the PRISMA diagram. Rows without a `detail` are totals:
+
+```r
 prisma_counts(unique_refs)
+#>   step       detail       n
+#> 1 identified <NA>        17
+#> 2 identified pubmed       4
+#> 3 identified scopus       8
+#> 4 identified wos          5
+#> 5 duplicates <NA>         7
+#> 6 excluded   <NA>         2
+#> 7 excluded   language     2
+#> 8 to screen  <NA>         8
+```
+
+See how many articles each database found, and how many of them no other database has:
+
+```r
 count_sources(unique_refs)
+#>   source     n only_here
+#> 1 scopus     8         4
+#> 2 wos        5         1
+#> 3 pubmed     4         0
+```
 
-# Missing and suspicious values.
+List missing and suspicious values:
+
+```r
 check_refs(unique_refs)
+```
 
-# The table keeps everything, including the original records in `merged_from`.
+### Save and export
+
+Save the table for further work in R. It keeps everything, including the original records:
+
+```r
 saveRDS(unique_refs, "unique_refs.rds")
+```
 
-# The file for Zotero, without the excluded records.
+Write the articles that were not excluded to a file for Zotero:
+
+```r
 to_screen <- filter(unique_refs, is.na(excluded))
 write_refs(to_screen, "to_screen.ris")
 ```
 
-What a format does not know is written as a note `N1  - field: value` in RIS, or as a custom field in `.bib`. `read_refs()` puts it back. In Zotero these notes are attached to the item. If you do not want them, remove them before writing with `mutate(other = list(NULL))`.
+What RIS does not know is written as a note `N1  - field: value`, in `.bib` as a custom field. `read_refs()` puts it back. Most of these notes come from the column `other`, which has the fields that Zotero does not know. If you do not want them, empty it before writing with `mutate(other = list(NULL))`.
 
 ## Check that nothing was lost
+
+The result lists lost, added and changed values. It is empty when both tables are the same.
 
 ```r
 compare_refs(to_screen, read_refs("to_screen.ris"))
 ```
 
-The result lists lost, added and changed values. It is empty when both tables are the same.
-
-Both apps show the records in columns. Use the button Rows, or `layout = "rows"`, to turn the table around.
-
 ## Repeat the search later
+
+Only the records of articles that were not found before stay:
 
 ```r
 new_refs(refs, known = readRDS("unique_refs.rds"))
 ```
-
-Only the records of articles that were not found before stay.
 
 ## Convert a file
 
