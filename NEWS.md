@@ -1,3 +1,9 @@
+# risr 0.4.1
+
+* `review_refs()` and `review_values()` create their file before the app starts, so `merge_refs()` and `apply_values()` can use it even when nothing was decided. An existing file is not changed.
+* When there is nothing to review, both give a message and an empty table instead of an error.
+* `conflicting_values()` no longer fails when no records were merged.
+
 # risr 0.4.0
 
 * `table_prisma()` counts articles in every phase of the search and screening, in total and for every database.

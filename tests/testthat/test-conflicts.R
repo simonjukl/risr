@@ -77,6 +77,39 @@ test_that("the app saves the selected values and continues where it ended", {
   expect_equal(result$creators[[1]]$given, "Jane")
 })
 
+test_that("the file exists even when the app is closed without a choice", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  shiny::testServer(review_values(merged, file), expect_equal(state$group, 1))
+  expect_equal(names(read_values(file)), names(conflicting_values(merged)))
+  expect_equal(apply_values(merged, file), merged)
+  expect_error(apply_values(merged, "missing.csv"), "missing.csv")
+
+  # An existing file is not changed only by opening the app.
+  shiny::testServer(review_values(merged, file), {
+    session$setInputs(action = list(type = "use", picks = list(item_type = "1")))
+  })
+  before <- readBin(file, "raw", 1e5)
+  shiny::testServer(review_values(merged, file), expect_equal(state$group, 2))
+  expect_message(review_values(merged[2, ], file), "no different")
+  expect_equal(readBin(file, "raw", 1e5), before)
+  expect_equal(read_values(file)$decision, "scopus:1")
+})
+
+test_that("no different values give a message and an empty table", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  expect_message(review_values(merged[2, ], file), "no different")
+  expect_equal(apply_values(merged[2, ], file), merged[2, ])
+
+  # Not even one article was merged.
+  apart <- merge_refs(match_refs(refs[c(1, 3), ]))
+  expect_equal(nrow(conflicting_values(apart)), 0)
+  file <- withr::local_tempfile(fileext = ".csv")
+  expect_message(review_values(apart, file), "no different")
+  expect_equal(apply_values(apart, file), apart)
+})
+
 test_that("choices stay when the page is reloaded", {
   skip_if_not_installed("shiny")
   file <- withr::local_tempfile(fileext = ".csv")

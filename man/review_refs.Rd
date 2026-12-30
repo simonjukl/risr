@@ -16,7 +16,8 @@ exist, otherwise the review continues.}
 }
 \value{
 A Shiny app, which starts when it is printed. Then use the file in
-\code{\link[=merge_refs]{merge_refs()}}.
+\code{\link[=merge_refs]{merge_refs()}}. When there are no uncertain duplicates, a message says so and
+the empty table of decisions is returned invisibly instead of the app.
 }
 \description{
 Opens a Shiny app that shows the groups from \code{\link[=uncertain_refs]{uncertain_refs()}} one by one,
@@ -25,7 +26,8 @@ the work can be interrupted at any time. When the app is opened again, it goes
 to the first group without a decision.
 }
 \details{
-\tabular{lll}{
+The file is created before the app starts, so \code{\link[=merge_refs]{merge_refs()}} can use it even when
+nothing was decided. Articles without a decision stay apart.\tabular{lll}{
    button \tab key \tab meaning \cr
    Same \tab \code{s} \tab the ticked articles are the same, or all if none is ticked \cr
    Different \tab \code{d} \tab all the remaining articles are different \cr

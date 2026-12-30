@@ -115,7 +115,7 @@ matched |>
   select(article, title, date, pages, doi, source_file)
 ```
 
-Some records have the same title but may be different articles, for example an editorial or a conference abstract and a later paper. `review_refs()` opens an app with these uncertain ones only, the clear duplicates are not in it. Every decision is saved to the file at once, so you can stop and continue later:
+Some records have the same title but may be different articles, for example an editorial or a conference abstract and a later paper. `review_refs()` opens an app with these uncertain ones only, the clear duplicates are not in it. Every decision is saved to the file at once, so you can stop and continue later. The file is there even when you decide nothing, those articles then stay apart:
 
 ```r
 matched |> review_refs("decisions.csv")

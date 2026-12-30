@@ -38,6 +38,9 @@ test_that("a file with decisions is the same after reading, also from Excel", {
   expect_equal(nrow(merge_refs(refs, file)), 5)
   writeLines("group;ids", file)
   expect_error(read_decisions(file), "decision")
+  # A wrong path must not look like no decisions.
+  expect_error(read_decisions("missing.csv"), "missing.csv")
+  expect_error(merge_refs(refs, "missing.csv"), "missing.csv")
 })
 
 test_that("decisions are found again in the next export", {

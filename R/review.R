@@ -5,6 +5,9 @@
 #' the work can be interrupted at any time. When the app is opened again, it goes
 #' to the first group without a decision.
 #'
+#' The file is created before the app starts, so [merge_refs()] can use it even when
+#' nothing was decided. Articles without a decision stay apart.
+#'
 #' | button | key | meaning |
 #' | --- | --- | --- |
 #' | Same | `s` | the ticked articles are the same, or all if none is ticked |
@@ -31,7 +34,8 @@
 #' @param layout Show the records in `"columns"` or in `"rows"` at first?
 #'
 #' @return A Shiny app, which starts when it is printed. Then use the file in
-#'   [merge_refs()].
+#'   [merge_refs()]. When there are no uncertain duplicates, a message says so and
+#'   the empty table of decisions is returned invisibly instead of the app.
 #' @export
 #' @examples
 #' refs <- tibble::tibble(title = "Planning", date = c("2019", "2020")) |>
@@ -46,8 +50,10 @@ review_refs <- function(refs, file, layout = c("columns", "rows")) {
   rlang::check_installed("shiny", reason = "to review duplicates in an app.")
   previous <- if (file.exists(file)) read_decisions(file)
   decisions <- uncertain_refs(refs, previous)
+  create_file(decisions, file)
   if (nrow(decisions) == 0) {
-    abort("There are no uncertain duplicates to review.")
+    rlang::inform("There are no uncertain duplicates to review. Continue with `merge_refs()`.")
+    return(invisible(decisions))
   }
   groups <- summarise(
     decisions, label = str_c(first(.data$title), " (", n(), ")"), .by = "group"

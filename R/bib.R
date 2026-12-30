@@ -531,7 +531,7 @@ write_bib_other <- function(refs) {
   map <- filter(field_map, .data$format %in% bib_formats)
   reserved <- c(map$tag, creator_map$tag, "month", "day")
 
-  stack_records(refs$other) |>
+  stack_records(refs$other, empty_other) |>
     mutate(name = str_to_lower(.data$field)) |>
     mutate(n = n(), i = row_number(), .by = c("record", "name")) |>
     mutate(

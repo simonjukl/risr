@@ -46,9 +46,12 @@ test_that("decisions from another search stay in the file", {
 
 test_that("a file that cannot be saved does not stop the app", {
   skip_if_not_installed("shiny")
-  missing_folder <- file.path(withr::local_tempdir(), "missing", "decisions.csv")
+  folder <- withr::local_tempfile()
+  dir.create(folder)
+  app <- review_refs(refs, file.path(folder, "decisions.csv"))
+  unlink(folder, recursive = TRUE)
 
-  shiny::testServer(review_refs(refs, missing_folder), {
+  shiny::testServer(app, {
     session$setInputs(action = list(type = "same", rows = list()))
     expect_equal(state$group, 2)
     expect_match(output$progress, "1 decided")
@@ -80,7 +83,51 @@ test_that("the app saves every decision and continues where it ended", {
   })
 
   expect_equal(nrow(merge_refs(refs, file)), 4)
-  expect_error(review_refs(refs[4, ], file), "no uncertain")
+})
+
+test_that("the file exists even when the app is closed without a decision", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  shiny::testServer(review_refs(refs, file), expect_equal(state$group, 1))
+
+  expect_equal(read_decisions(file), decisions)
+  expect_true(all(is.na(read_decisions(file)$decision)))
+  expect_equal(nrow(merge_refs(refs, file)), nrow(refs))
+  # A folder that does not exist is reported before the work starts.
+  expect_error(review_refs(refs, file.path(file, "decisions.csv")), "folder")
+})
+
+test_that("opening the app does not change an existing file", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  # Decided only partly, with a note and an article from another search.
+  previous <- dplyr::bind_rows(
+    dplyr::mutate(decisions[1:4, ], decision = c("a", "a", "b", NA), note = "mine"),
+    tibble::tibble(group = 9L, decision = c("a", "a"), ids = c("wos:98", "wos:99"))
+  )
+  write_decisions(previous, file)
+  before <- readBin(file, "raw", 1e5)
+
+  shiny::testServer(review_refs(refs, file), expect_equal(state$group, 2))
+  expect_equal(readBin(file, "raw", 1e5), before)
+  expect_message(review_refs(refs[4, ], file), "no uncertain")
+  expect_equal(readBin(file, "raw", 1e5), before)
+  expect_equal(nrow(merge_refs(refs, file)), 4)
+})
+
+test_that("no uncertain duplicates give a message and an empty table", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  expect_message(result <- review_refs(refs[4, ], file), "no uncertain")
+
+  expect_equal(nrow(result), 0)
+  expect_equal(read_decisions(file), decisions[0, ])
+  expect_equal(merge_refs(refs[4, ], file), merge_refs(refs[4, ]))
+  # The same file can be used later, when some appear.
+  shiny::testServer(review_refs(refs, file), {
+    session$setInputs(action = list(type = "same", rows = list()))
+  })
+  expect_equal(read_decisions(file)$decision, c("a", "a", "a", NA, NA))
 })
 
 test_that("decisions stay when the page is reloaded", {

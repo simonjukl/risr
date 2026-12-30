@@ -348,7 +348,7 @@ standard_ris_lines <- function(refs) {
     field = "tags", tag = "KW", value = as.character(unlist(refs$tags)), order = 1000
   )
 
-  other <- stack_records(refs$other) |>
+  other <- stack_records(refs$other, empty_other) |>
     mutate(name = .data$field, field = "other", order = 3000) |>
     write_ris_extra()
 

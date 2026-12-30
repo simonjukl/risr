@@ -21,8 +21,9 @@ field of Zotero, such as \code{"date"} or \code{"publication_title"}.}
 
 \item{values}{Table with the choices, or a path to a \code{.csv} file.}
 
-\item{file}{Path to a \code{.csv} file with the choices. It is created if it does not
-exist.}
+\item{file}{Path to a \code{.csv} file with the choices. It is created before the app
+starts if it does not exist, so \code{apply_values()} can use it even when nothing
+was chosen.}
 
 \item{layout}{Show the records in \code{"columns"} or in \code{"rows"} at first?}
 }
@@ -32,7 +33,8 @@ field: \code{title}, \code{field}, \code{values} (ID of each record and its valu
 \code{decision} (empty, for the ID of the record that is right), \code{own} (empty, for
 your own value, which is used instead of the decision, or \verb{<remove>} for no
 value at all) and \code{ids}.
-\code{review_values()} returns a Shiny app and \code{apply_values()} returns \code{refs} with
+\code{review_values()} returns a Shiny app, or a message and invisibly the table of
+choices when there is nothing to review. \code{apply_values()} returns \code{refs} with
 the chosen values. The original records in \code{merged_from} do not change.
 }
 \description{

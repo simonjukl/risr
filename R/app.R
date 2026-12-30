@@ -104,6 +104,20 @@ save_file <- function(saving, file) {
   )
 }
 
+# The next step needs the file even when nothing is decided in the app. A file that
+# exists is not touched, so its decisions cannot be lost.
+create_file <- function(table, file, call = rlang::caller_env()) {
+  if (file.exists(file)) {
+    return(invisible())
+  }
+  tryCatch(
+    suppressWarnings(write_table(table, file)),
+    error = \(e) abort(
+      str_c("Could not create the file ", file, ". Does its folder exist?"), call = call
+    )
+  )
+}
+
 # Mark the current and the decided items. The list itself is not drawn again, so
 # it does not lose its position.
 update_sidebar <- function(session, group, decided) {

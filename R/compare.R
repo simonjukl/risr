@@ -112,7 +112,7 @@ long_values <- function(refs, extra = character()) {
     field = "tags",
     value = as.character(unlist(refs$tags))
   )
-  other <- stack_records(refs$other) |>
+  other <- stack_records(refs$other, empty_other) |>
     mutate(field = str_c("other: ", .data$field))
 
   bind_rows(text, creators, tags, other) |>

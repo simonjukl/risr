@@ -54,7 +54,7 @@ describe_records <- function(refs) {
   first_author <- coalesce(creators$family, creators$literal)[
     match(seq_len(nrow(refs)), creators$record)
   ]
-  eid <- filter(stack_records(refs$other), .data$field == "EID") |>
+  eid <- filter(stack_records(refs$other, empty_other), .data$field == "EID") |>
     distinct(.data$record, .keep_all = TRUE)
 
   refs |>

@@ -63,8 +63,12 @@ split_records <- function(data, n, empty) {
   result
 }
 
-# The opposite of split_records().
-stack_records <- function(tables) {
+# The opposite of split_records(). `empty` gives the columns when there are no
+# records at all.
+stack_records <- function(tables, empty = empty_creators) {
+  if (length(tables) == 0) {
+    return(tibble(record = integer(), empty))
+  }
   list_rbind(unname(tables), names_to = "record")
 }
 

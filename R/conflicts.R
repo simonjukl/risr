@@ -56,8 +56,9 @@
 #'   `merged_from`.
 #' @param fields Which fields have to be checked: `"item_type"`, `"creators"` or any
 #'   field of Zotero, such as `"date"` or `"publication_title"`.
-#' @param file Path to a `.csv` file with the choices. It is created if it does not
-#'   exist.
+#' @param file Path to a `.csv` file with the choices. It is created before the app
+#'   starts if it does not exist, so `apply_values()` can use it even when nothing
+#'   was chosen.
 #' @param layout Show the records in `"columns"` or in `"rows"` at first?
 #' @param values Table with the choices, or a path to a `.csv` file.
 #'
@@ -66,7 +67,8 @@
 #'   `decision` (empty, for the ID of the record that is right), `own` (empty, for
 #'   your own value, which is used instead of the decision, or `<remove>` for no
 #'   value at all) and `ids`.
-#'   `review_values()` returns a Shiny app and `apply_values()` returns `refs` with
+#'   `review_values()` returns a Shiny app, or a message and invisibly the table of
+#'   choices when there is nothing to review. `apply_values()` returns `refs` with
 #'   the chosen values. The original records in `merged_from` do not change.
 #' @export
 #' @examples
@@ -290,8 +292,12 @@ review_values <- function(refs, file, fields = "item_type",
   conflicts <- find_conflicts(refs, shown, fields) |>
     arrange(.data$record, match(.data$field, .env$fields)) |>
     mutate(group = match(.data$record, unique(.data$record)))
+  # Only choices are saved, so there are no rows yet.
+  no_choices <- select(conflicts[0, ], "title", "field", "values", "decision", "own", "ids")
+  create_file(no_choices, file)
   if (nrow(conflicts) == 0) {
-    abort("There are no different values to review.")
+    rlang::inform("There are no different values to review. Continue with `apply_values()`.")
+    return(invisible(saved %||% no_choices))
   }
   current <- show_values(complete_refs(refs))
   titles <- distinct(conflicts, .data$group, .data$title)$title
