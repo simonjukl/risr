@@ -71,6 +71,7 @@ install.packages(c("shiny", "ggplot2"))
 | `count_sources()` | counts the articles of each database, and those that only it has |
 | `count_overlap()` | counts articles by the databases that found them |
 | `plot_overlap()` | draws how many articles each two databases share |
+| `table_overlap()` | returns the same as a table |
 
 ## From exports to Zotero
 
@@ -180,6 +181,14 @@ Plot how much the databases overlap. The numbers of articles in each database ar
 ```r
 plot_overlap(unique_refs)
 ```
+
+Or get the same as a table, which can be passed to `knitr::kable()` and similar functions:
+
+```r
+table_overlap(unique_refs)
+```
+
+Both need merged records. Before merging, every record comes from one database only and nothing seems to overlap.
 
 List missing and suspicious values:
 

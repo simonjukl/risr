@@ -10,7 +10,8 @@ count_sources(refs)
 count_overlap(refs)
 }
 \arguments{
-\item{refs}{Table from \code{\link[=merge_refs]{merge_refs()}} with one row per article.}
+\item{refs}{Table from \code{\link[=merge_refs]{merge_refs()}} with one row per article. Duplicates must be
+merged first, because only a merged record knows all databases that found it.}
 }
 \value{
 \code{count_sources()} returns a tibble with the columns \code{source}, \code{n} (all

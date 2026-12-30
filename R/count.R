@@ -48,7 +48,8 @@ prisma_counts <- function(refs) {
 #' The databases are taken from the tags `src:`, or from the original records when
 #' there are no such tags.
 #'
-#' @param refs Table from [merge_refs()] with one row per article.
+#' @param refs Table from [merge_refs()] with one row per article. Duplicates must be
+#'   merged first, because only a merged record knows all databases that found it.
 #'
 #' @return `count_sources()` returns a tibble with the columns `source`, `n` (all
 #'   articles) and `only_here`. `count_overlap()` returns the columns `sources` and
@@ -87,6 +88,16 @@ article_sources <- function(refs) {
   detected <- tibble(record = originals$record, source = find_source(originals)) |>
     filter(!.data$record %in% tagged$record)
 
-  bind_rows(tagged, detected) |>
+  found <- bind_rows(tagged, detected) |>
     distinct(.data$record, .data$source)
+
+  # Before merging every record has one database, so nothing seems to overlap.
+  is_merged <- !is.null(refs[["merged_from"]]) || anyDuplicated(found$record) > 0
+  if (!is_merged && n_distinct(found$source) > 1) {
+    warn(c(
+      "No record in `refs` comes from more than one database.",
+      i = "Merge duplicates by `match_refs()` and `merge_refs()` first."
+    ))
+  }
+  found
 }

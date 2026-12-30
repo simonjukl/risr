@@ -1,25 +1,30 @@
-#' Plot the overlap of databases
+#' Show the overlap of databases
 #'
-#' Draws a table with a row and a column for every database:
+#' `plot_overlap()` draws and `table_overlap()` returns a table with a row and a
+#' column for every database:
 #'
 #' * on the diagonal is the number of articles that the database found,
 #' * below it the number of articles that both databases found,
 #' * above it the share of these articles in all that at least one of the two found.
 #'
-#' A darker cell means a larger share, the scale always goes from 0 to 100 %. The
-#' databases are recognised as in [count_sources()] and those with more articles go
-#' first.
+#' In the plot, a darker cell means a larger share, the scale always goes from 0 to
+#' 100 %. The databases are recognised as in [count_sources()] and those with more
+#' articles go first. To show other names, rename the tags `src:` by [rename_tags()].
 #'
-#' @param refs Table from [merge_refs()] with one row per article.
+#' @param refs Table from [merge_refs()] with one row per article. Duplicates must be
+#'   merged first, because only a merged record knows all databases that found it.
 #'
-#' @return A ggplot, which can be changed further and saved by `ggplot2::ggsave()`.
-#'   The numbers are in its element `data`.
+#' @return `plot_overlap()` returns a ggplot, which can be changed further and saved
+#'   by `ggplot2::ggsave()`. `table_overlap()` returns a tibble with the column
+#'   `source` and one column for every database. All of them are text, so the table can
+#'   be passed to `knitr::kable()` and similar functions.
 #' @export
 #' @examplesIf rlang::is_installed("ggplot2")
 #' refs <- tibble::tibble(tags = list(
 #'   c("src:wos", "src:scopus"), c("src:wos", "src:scopus"), "src:wos", "src:pubmed"
 #' ))
 #' plot_overlap(refs)
+#' table_overlap(refs)
 plot_overlap <- function(refs) {
   rlang::check_installed("ggplot2", reason = "to plot the overlap of databases.")
   cells <- overlap_cells(refs)
@@ -51,6 +56,15 @@ plot_overlap <- function(refs) {
       plot.caption = ggplot2::element_text(colour = "#666666", hjust = 0),
       plot.caption.position = "plot"
     )
+}
+
+#' @rdname plot_overlap
+#' @export
+table_overlap <- function(refs) {
+  overlap_cells(refs) |>
+    mutate(source = as.character(.data$row)) |>
+    select("source", "column", "label") |>
+    tidyr::pivot_wider(names_from = "column", values_from = "label")
 }
 
 # One row for every cell. `n` are the articles in both databases, `share` is their

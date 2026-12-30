@@ -1,3 +1,8 @@
+# risr 0.3.0
+
+* `table_overlap()` returns the overlap of databases as a table for `knitr::kable()` and similar functions.
+* `count_sources()`, `count_overlap()`, `plot_overlap()` and `table_overlap()` warn when duplicates have not been merged yet.
+
 # risr 0.2.0
 
 * `plot_overlap()` draws the overlap of databases as a table with numbers and percentages. It needs the package ggplot2.
