@@ -55,7 +55,7 @@ review_refs(matched, "decisions.csv")
 unique_refs <- merge_refs(matched, "decisions.csv")
 
 # The databases can disagree, for example about a conference paper and an article.
-# Choose the right values of single fields or a whole record, or write your own.
+# Choose the right values of single fields or a whole record, write your own, or remove them.
 review_values(unique_refs, "values.csv")
 unique_refs <- apply_values(unique_refs, "values.csv")
 

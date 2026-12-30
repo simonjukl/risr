@@ -37,7 +37,9 @@
 #' record, then change single values if needed.
 #'
 #' An own value replaces the selected one. A click into its empty field copies the
-#' selected value, so it is enough to correct it; `Esc` clears it. Write creators as
+#' selected value, so it is enough to correct it. Delete the whole text to remove the
+#' value from the article, the crossed out values then show that nothing will be
+#' used. `Esc` returns to the selected value. Write creators as
 #' `Doe, Jane; Roe, Richard (editor)`, a name without a comma is an institution.
 #' Types are shown with their names in Zotero and in `.bib`, where BibTeX goes first
 #' if BibLaTeX has a different one.
@@ -58,7 +60,8 @@
 #' @return `conflicting_values()` returns a tibble with one row per article and
 #'   field: `title`, `field`, `values` (ID of each record and its value),
 #'   `decision` (empty, for the ID of the record that is right), `own` (empty, for
-#'   your own value, which is used instead of the decision) and `ids`.
+#'   your own value, which is used instead of the decision, or `<remove>` for no
+#'   value at all) and `ids`.
 #'   `review_values()` returns a Shiny app and `apply_values()` returns `refs` with
 #'   the chosen values. The original records in `merged_from` do not change.
 #' @export
@@ -189,10 +192,14 @@ check_types <- function(types, call = rlang::caller_env()) {
   }
 }
 
+# Written instead of an own value when the field should be empty.
+remove_mark <- "<remove>"
+
 write_own <- function(refs, records, field, own) {
   if (length(records) == 0) {
     return(refs)
   }
+  own <- na_if(own, remove_mark)
   if (field == "creators") {
     refs$creators[records] <- map(own, parse_creators)
     return(refs)
@@ -214,6 +221,9 @@ write_own <- function(refs, records, field, own) {
 
 # The opposite of the text from show_values().
 parse_creators <- function(text) {
+  if (is.na(text)) {
+    return(empty_creators)
+  }
   names <- str_split_1(text, ";") |> str_squish()
   names <- names[names != ""]
   role <- str_match(names, " \\((\\w+)\\)$")[, 2]
@@ -439,9 +449,11 @@ show_article <- function(article) {
         })
       )
     } else {
+      is_removed <- own %in% remove_mark
       tags$textarea(
         class = "own", name = field, rows = 1, `aria-label` = label,
-        placeholder = "edit", coalesce(own, "")
+        `data-removed` = if (is_removed) NA,
+        placeholder = "edit", if (is_removed) "" else coalesce(own, "")
       )
     })
   }

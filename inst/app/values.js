@@ -23,12 +23,14 @@ function selectedText(field) {
   return value ? value.textContent.trim() : '';
 }
 
-// A copy that was not changed is not an own value.
+// A copy that was not changed is not an own value. A copy that was deleted means
+// that the field should be empty, see remove_mark in R.
 function ownValues() {
   var own = {};
   document.querySelectorAll('.own').forEach(function(input) {
     var value = input.value.trim();
-    if (value && value !== input.dataset.copied) own[input.name] = value;
+    if (input.matches('[data-removed]')) own[input.name] = '<remove>';
+    else if (value && value !== input.dataset.copied) own[input.name] = value;
   });
   return own;
 }
@@ -37,15 +39,24 @@ function clearOwn(inputs) {
   inputs.forEach(function(input) {
     input.value = '';
     delete input.dataset.copied;
+    input.removeAttribute('data-removed');
   });
   markReplaced();
 }
 
-// Values from databases are dimmed when an own value is used instead.
+// Values from databases are dimmed when an own value is used instead, and crossed
+// out when none should be used.
 function markReplaced() {
   var own = ownValues();
   document.querySelectorAll('.text').forEach(function(text) {
-    text.closest('td').classList.toggle('replaced', text.dataset.field in own);
+    var cell = text.closest('td');
+    cell.classList.toggle('replaced', text.dataset.field in own);
+    cell.classList.toggle('removed', own[text.dataset.field] === '<remove>');
+  });
+  document.querySelectorAll('textarea.own').forEach(function(input) {
+    var removed = input.matches('[data-removed]');
+    input.placeholder = removed ? 'removed (Esc: undo)' : 'edit';
+    input.title = removed ? 'The article will have no value here. Click here and press Esc to undo.' : '';
   });
   markUnfit();
 }
@@ -74,19 +85,24 @@ function fieldCells(header) {
 
 document.addEventListener('focusin', function(event) {
   var input = event.target;
-  if (!input.matches('textarea.own') || input.value) return;
+  if (!input.matches('textarea.own:not([data-removed])') || input.value) return;
   input.value = input.dataset.copied = selectedText(input.name);
 });
 
 document.addEventListener('focusout', function(event) {
   var input = event.target;
   if (!input.matches('textarea.own')) return;
-  if (input.value.trim() === input.dataset.copied) input.value = '';
+  if (!input.value.trim() || input.value.trim() === input.dataset.copied) input.value = '';
   delete input.dataset.copied;
   markReplaced();
 });
 
 document.addEventListener('input', function(event) {
+  if (event.target.matches('textarea.own')) {
+    event.target.toggleAttribute(
+      'data-removed', !event.target.value.trim() && selectedText(event.target.name) !== ''
+    );
+  }
   if (event.target.matches('.own')) markReplaced();
   // A click on a value from a database means that it should be used.
   if (event.target.matches('.value')) {

@@ -30,7 +30,8 @@ exist.}
 \code{conflicting_values()} returns a tibble with one row per article and
 field: \code{title}, \code{field}, \code{values} (ID of each record and its value),
 \code{decision} (empty, for the ID of the record that is right), \code{own} (empty, for
-your own value, which is used instead of the decision) and \code{ids}.
+your own value, which is used instead of the decision, or \verb{<remove>} for no
+value at all) and \code{ids}.
 \code{review_values()} returns a Shiny app and \code{apply_values()} returns \code{refs} with
 the chosen values. The original records in \code{merged_from} do not change.
 }
@@ -75,7 +76,9 @@ that record. Use it when the type, publication and pages should come from one
 record, then change single values if needed.
 
 An own value replaces the selected one. A click into its empty field copies the
-selected value, so it is enough to correct it; \code{Esc} clears it. Write creators as
+selected value, so it is enough to correct it. Delete the whole text to remove the
+value from the article, the crossed out values then show that nothing will be
+used. \code{Esc} returns to the selected value. Write creators as
 \verb{Doe, Jane; Roe, Richard (editor)}, a name without a comma is an institution.
 Types are shown with their names in Zotero and in \code{.bib}, where BibTeX goes first
 if BibLaTeX has a different one.

@@ -56,7 +56,10 @@ td.missing { color: #767676; }
 .own { width: 100%; padding: 1px 4px; border: 1px solid #949494; border-radius: 2px; background: #fff; }
 textarea.own { display: block; resize: none; field-sizing: content; }
 .own::placeholder { color: #767676; }
-td.replaced, td.replaced label:has(:checked) { font-weight: normal; color: #595959; }
+textarea.own[data-removed] { border-color: #b3261e; }
+textarea.own[data-removed]::placeholder { color: #b3261e; }
+td.removed .text { text-decoration: line-through; }
+table.records td.replaced, table.records td.replaced label:has(:checked) { font-weight: normal; color: #595959; }
 
 /* Fields that the chosen type does not have in Zotero */
 .unfit, .unfit a { color: #666; }

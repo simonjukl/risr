@@ -190,3 +190,38 @@ test_that("the app knows which types have a field", {
   expect_null(types_with("item_type"))
   expect_null(types_with("tags"))
 })
+
+test_that("a value can be removed completely", {
+  refs <- dplyr::mutate(merged, volume = "7")
+  removed <- tibble::tibble(
+    field = c("volume", "creators", "date", "doi", "pages", "language"), own = "<remove>",
+    title = "One", values = "", decision = NA, ids = "scopus:1 | wos:2"
+  )
+  result <- apply_values(refs, removed)
+  expect_equal(result$volume, c(NA, "7", "7"))
+  expect_equal(nrow(result$creators[[1]]), 0)
+  expect_true(all(is.na(unlist(result[1, c("date", "doi", "pages", "language")]))))
+  # Other articles and the original records stay.
+  expect_equal(result$date[-1], refs$date[-1])
+  expect_equal(result$merged_from, refs$merged_from)
+
+  # Every record has a type.
+  removed$field[1] <- "item_type"
+  expect_error(apply_values(refs, removed), "<remove>")
+})
+
+test_that("the app remembers a removed value", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  shiny::testServer(review_values(merged, file), {
+    session$setInputs(action = list(
+      type = "use", picks = list(), own = list(title = "<remove>")
+    ))
+  })
+  expect_equal(apply_values(merged, file)$title, c(NA, merged$title[-1]))
+  shiny::testServer(review_values(merged, file), {
+    session$setInputs(action = list(type = "jump", group = "1"))
+    expect_match(output$review$html, "name=\"title\"[^>]*data-removed")
+    expect_no_match(output$review$html, "&lt;remove&gt;", fixed = TRUE)
+  })
+})
