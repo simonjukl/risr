@@ -43,4 +43,10 @@ table.records td label:has(:checked) { font-weight: bold; }
 table.records input { flex: none; margin: 1px 0 0; }
 td.differs { background: #fff0c2; }
 td.missing { color: #767676; }
+
+/* Own values */
+.own { width: 100%; padding: 1px 4px; border: 1px solid #949494; border-radius: 2px; background: #fff; }
+textarea.own { display: block; resize: none; field-sizing: content; }
+.own::placeholder { color: #767676; }
+td.replaced, td.replaced label:has(:checked) { font-weight: normal; color: #595959; }
 table[data-layout=rows] .abstract { max-height: 11em; overflow-y: auto; }

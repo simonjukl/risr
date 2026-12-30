@@ -90,3 +90,79 @@ test_that("choices stay when the page is reloaded", {
   })
   expect_equal(nrow(read_values(file)), 2)
 })
+
+test_that("own values are used instead of those from databases", {
+  own <- tibble::tribble(
+    ~field, ~own,
+    "item_type", "webpage",
+    "title", "My title",
+    "creators", "Doe, Jane; {Tower, Inc.}; WHO; Roe, R. (editor)",
+    "pages", "351 \u2013 4",
+    "doi", "https://doi.org/10.1000/9",
+    "language", "English"
+  ) |>
+    dplyr::mutate(title = "One", values = "", decision = "scopus:1", ids = "scopus:1 | wos:2")
+  result <- apply_values(merged, own)
+
+  expect_equal(result$item_type, c("webpage", merged$item_type[-1]))
+  expect_equal(result$source_type, c(NA, merged$source_type[-1]))
+  expect_equal(result$title[1], "My title")
+  expect_equal(result$pages[1], "351-354")
+  expect_equal(result$doi[1], "10.1000/9")
+  expect_equal(result$language, c("en", NA, NA))
+  expect_equal(result$creators[[1]], tibble::tibble(
+    role = c("author", "author", "author", "editor"), family = c("Doe", NA, NA, "Roe"),
+    given = c("Jane", NA, NA, "R."), literal = c(NA, "Tower, Inc.", "WHO", NA)
+  ))
+  expect_equal(result$merged_from, merged$merged_from)
+
+  own$own[1] <- "article"
+  expect_error(apply_values(merged, own), "article")
+})
+
+test_that("the text of creators can be read back", {
+  creators <- tibble::tibble(
+    role = c("author", "author", "editor"), family = c("Doe", NA, "Roe"),
+    given = c("J", NA, NA), literal = c(NA, "Tower, Inc.", NA)
+  )
+  shown <- show_values(complete_refs(tibble::tibble(creators = list(creators))))
+  expect_equal(parse_creators(shown$creators), creators)
+})
+
+test_that("own values are saved in the app and can be cleared", {
+  skip_if_not_installed("shiny")
+  file <- withr::local_tempfile(fileext = ".csv")
+  use <- \(session, ...) session$setInputs(action = list(type = "use", picks = list(), own = list(...)))
+
+  shiny::testServer(review_values(merged, file), {
+    use(session, item_type = "thesis", volume = " 7 ")
+    expect_equal(state$group, 2)
+    session$setInputs(action = list(type = "jump", group = "1"))
+    expect_equal(article()$own, c(item_type = "thesis", volume = "7"))
+  })
+  result <- apply_values(merged, file)
+  expect_equal(result$item_type[1], "thesis")
+  expect_equal(result$volume, c("7", NA, NA))
+
+  # Another run of the app.
+  shiny::testServer(review_values(merged, file), {
+    expect_equal(state$group, 2)
+    session$setInputs(action = list(type = "jump", group = "1"))
+    use(session, item_type = "")
+  })
+  saved <- read_values(file)
+  expect_equal(saved$field, "item_type")
+  expect_equal(saved$decision, "wos:2")
+  expect_equal(apply_values(merged, file)$item_type, merged$item_type)
+})
+
+test_that("types have names from Zotero and .bib", {
+  expect_equal(
+    type_label(c("journalArticle", "webpage", "tvBroadcast", "note", NA)),
+    c(
+      "Journal article (journalArticle, @article)", "Webpage (webpage, @misc / @online)",
+      "TV broadcast (tvBroadcast, @misc / @video)", "Note (note)", NA
+    )
+  )
+  expect_length(citable_types(), 37)
+})

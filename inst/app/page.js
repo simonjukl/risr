@@ -51,14 +51,15 @@ function arrangeTable() {
 // Widths of fields when records are in rows.
 var fieldWidths = {
   Title: 240, Author: 100, Authors: 150, Date: 75, Publication: 160, Conference: 140,
-  Series: 120, Volume: 60, Issue: 50, Pages: 75, Publisher: 120, Type: 130, Language: 70,
+  Series: 120, Volume: 60, Issue: 50, Pages: 75, Publisher: 120, Type: 190, Language: 70,
   DOI: 130, PMID: 75, ISSN: 80, ISBN: 105, Databases: 90, Abstract: 360
 };
 
 // Fields are remembered by their name, records by their order.
 function columnKey(table, j) {
   var name = table.rows[0].cells[j].textContent;
-  return j === 0 ? 'header' : table.dataset.layout === 'rows' ? name : String(j);
+  if (j === 0) return 'header';
+  return table.dataset.layout === 'rows' || name === 'Your value' ? name : String(j);
 }
 
 function setWidths(table) {
@@ -174,6 +175,7 @@ document.addEventListener('click', function(event) {
 });
 
 function isShortcut(event) {
+  if (event.target.closest('textarea, select')) return false;
   return !(event.ctrlKey || event.metaKey || event.altKey || event.repeat);
 }
 

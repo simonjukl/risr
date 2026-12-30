@@ -31,7 +31,8 @@ exist.}
 \value{
 \code{conflicting_values()} returns a tibble with one row per article and
 field: \code{title}, \code{field}, \code{values} (ID of each record and its value),
-\code{decision} (empty, for the ID of the record that is right) and \code{ids}.
+\code{decision} (empty, for the ID of the record that is right), \code{own} (empty, for
+your own value, which is used instead of the decision) and \code{ids}.
 \code{review_values()} returns a Shiny app and \code{apply_values()} returns \code{refs} with
 the chosen values. The original records in \code{merged_from} do not change.
 }
@@ -44,8 +45,9 @@ one value and here you can check the choice.
 \itemize{
 \item \code{conflicting_values()} lists the articles whose original records differ.
 \item \code{review_values()} opens an app that shows them one by one. Click the right
-value in any column where the records differ, not only in \code{fields}. The values
-used now are selected. Every choice is saved to \code{file} at once and the review
+value in any field where the records differ, not only in \code{fields}. The values
+used now are selected. If no database is right, write your own value, or choose
+the type from the list. Every choice is saved to \code{file} at once and the review
 can continue later.
 \item \code{apply_values()} puts the chosen values into the table.
 }\tabular{lll}{
@@ -64,6 +66,12 @@ dragging their right edge, a double click resets it.
 A click on the name of a database, or its key \code{1} to \code{9}, selects all values of
 that record. Use it when the type, publication and pages should come from one
 record, then change single values if needed.
+
+An own value replaces the selected one. A click into its empty field copies the
+selected value, so it is enough to correct it; \code{Esc} clears it. Write creators as
+\verb{Doe, Jane; Roe, Richard (editor)}, a name without a comma is an institution.
+Types are shown with their names in Zotero and in \code{.bib}, where BibTeX goes first
+if BibLaTeX has a different one.
 
 Small differences do not count as a conflict: case, accents and punctuation, or
 the month when the year is the same. The type \code{document} means an unknown type,

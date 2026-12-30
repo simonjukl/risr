@@ -6,8 +6,9 @@
 #'
 #' * `conflicting_values()` lists the articles whose original records differ.
 #' * `review_values()` opens an app that shows them one by one. Click the right
-#'   value in any column where the records differ, not only in `fields`. The values
-#'   used now are selected. Every choice is saved to `file` at once and the review
+#'   value in any field where the records differ, not only in `fields`. The values
+#'   used now are selected. If no database is right, write your own value, or choose
+#'   the type from the list. Every choice is saved to `file` at once and the review
 #'   can continue later.
 #' * `apply_values()` puts the chosen values into the table.
 #'
@@ -26,6 +27,12 @@
 #' that record. Use it when the type, publication and pages should come from one
 #' record, then change single values if needed.
 #'
+#' An own value replaces the selected one. A click into its empty field copies the
+#' selected value, so it is enough to correct it; `Esc` clears it. Write creators as
+#' `Doe, Jane; Roe, Richard (editor)`, a name without a comma is an institution.
+#' Types are shown with their names in Zotero and in `.bib`, where BibTeX goes first
+#' if BibLaTeX has a different one.
+#'
 #' Small differences do not count as a conflict: case, accents and punctuation, or
 #' the month when the year is the same. The type `document` means an unknown type,
 #' so it is not in conflict with any other.
@@ -43,7 +50,8 @@
 #'
 #' @return `conflicting_values()` returns a tibble with one row per article and
 #'   field: `title`, `field`, `values` (ID of each record and its value),
-#'   `decision` (empty, for the ID of the record that is right) and `ids`.
+#'   `decision` (empty, for the ID of the record that is right), `own` (empty, for
+#'   your own value, which is used instead of the decision) and `ids`.
 #'   `review_values()` returns a Shiny app and `apply_values()` returns `refs` with
 #'   the chosen values. The original records in `merged_from` do not change.
 #' @export
@@ -68,7 +76,7 @@
 #' }
 conflicting_values <- function(refs, fields = "item_type") {
   find_conflicts(refs, show_originals(refs), fields) |>
-    select("title", "field", "values", "decision", "ids")
+    select("title", "field", "values", "decision", "own", "ids")
 }
 
 # Fields that can be chosen. The title goes before the language, see
@@ -138,7 +146,9 @@ find_conflicts <- function(refs, shown, fields, call = rlang::caller_env()) {
       ids = str_flatten(.data$id, " | "),
       .by = c("record", "field")
     ) |>
-    mutate(title = refs$title[.data$record], decision = NA_character_)
+    mutate(
+      title = refs$title[.data$record], decision = NA_character_, own = NA_character_
+    )
 }
 
 #' @rdname conflicting_values
@@ -146,15 +156,16 @@ find_conflicts <- function(refs, shown, fields, call = rlang::caller_env()) {
 apply_values <- function(refs, values) {
   check_merged(refs)
   chosen <- read_values(values) |>
-    filter(!is.na(.data$decision), .data$decision != "?")
+    filter(!is.na(.data$own) | !.data$decision %in% c(NA, "?"))
   check_fields(chosen$field)
+  check_types(chosen$own[chosen$field == "item_type"])
 
   originals <- numbered_originals(refs)
-  row <- match(chosen$decision, record_ids(originals))
+  row <- match(choice_key(chosen), record_ids(originals))
   if (anyNA(row)) {
     warn(c(
       str_c(sum(is.na(row)), " choices are about records that are not in `refs`:"),
-      set_names(utils::head(chosen$decision[is.na(row)], 5), "*")
+      set_names(utils::head(choice_key(chosen)[is.na(row)], 5), "*")
     ))
   }
 
@@ -162,11 +173,68 @@ apply_values <- function(refs, values) {
   # separately, because it is applied after the title.
   together <- list(item_type = "source_type", title = "language")
   reduce(intersect(value_fields, chosen$field), .init = refs, \(refs, field) {
-    rows <- row[chosen$field == field & !is.na(row)]
-    reduce(c(field, together[[field]]), .init = refs, \(refs, column) {
-      copy_values(refs, originals, rows, column)
+    is_row <- chosen$field == field & !is.na(row)
+    is_own <- is_row & !is.na(chosen$own)
+    refs <- reduce(c(field, together[[field]]), .init = refs, \(refs, column) {
+      copy_values(refs, originals, row[is_row & !is_own], column)
     })
+    write_own(refs, originals$record[row[is_own]], field, chosen$own[is_own])
   })
+}
+
+# ID of a record that shows which article the choice is about.
+choice_key <- function(values) {
+  if_else(is.na(values$own), values$decision, str_split_i(values$ids, fixed(" | "), 1))
+}
+
+check_types <- function(types, call = rlang::caller_env()) {
+  unknown <- setdiff(types, c(item_types$item_type, NA))
+  if (length(unknown) > 0) {
+    abort(str_c("Unknown item types: ", str_flatten_comma(unknown), "."), call = call)
+  }
+}
+
+write_own <- function(refs, records, field, own) {
+  if (length(records) == 0) {
+    return(refs)
+  }
+  if (field == "creators") {
+    refs$creators[records] <- map(own, parse_creators)
+    return(refs)
+  }
+  refs[[field]] <- refs[[field]] %||% rep(NA_character_, nrow(refs))
+  refs[[field]][records] <- switch(field,
+    date = clean_date(own),
+    doi = clean_doi(own),
+    pages = expand_pages(str_replace_all(own, "\\s*[\u2013\u2014]\\s*", "-")),
+    language = clean_language(own),
+    own
+  )
+  if (field == "item_type" && !is.null(refs[["source_type"]])) {
+    # The original name belonged to the type that was wrong.
+    refs$source_type[records] <- NA
+  }
+  refs
+}
+
+# The opposite of the text from show_values().
+parse_creators <- function(text) {
+  names <- str_split_1(text, ";") |> str_squish()
+  names <- names[names != ""]
+  role <- str_match(names, " \\((\\w+)\\)$")[, 2]
+  role[!role %in% item_roles$role] <- NA
+  names <- if_else(is.na(role), names, str_remove(names, " \\(\\w+\\)$"))
+
+  # Braces are around an institution with a comma.
+  institution <- str_match(names, "^\\{(.*)\\}$")[, 2]
+  parse_names(names) |>
+    mutate(
+      role = coalesce(.env$role, "author"),
+      family = if_else(is.na(institution), .data$family, NA),
+      given = if_else(is.na(institution), .data$given, NA),
+      literal = coalesce(institution, .data$literal)
+    ) |>
+    select(all_of(names(empty_creators)))
 }
 
 copy_values <- function(refs, originals, rows, column) {
@@ -186,7 +254,9 @@ read_values <- function(values, call = rlang::caller_env()) {
   if (length(missing) > 0) {
     abort(str_c("Values must have the columns ", str_flatten_comma(missing), "."), call = call)
   }
-  mutate(values, decision = na_if(str_trim(.data$decision), ""))
+  # The column can be left out.
+  values$own <- values[["own"]] %||% rep(NA_character_, nrow(values))
+  mutate(values, across(c("decision", "own"), \(x) na_if(str_squish(as.character(x)), "")))
 }
 
 # App --------------------------------------------------------------------------
@@ -210,15 +280,25 @@ review_values <- function(refs, file, fields = "item_type",
   shiny::shinyApp(values_ui(titles, layout), values_server(conflicts, shown, current, saved, file))
 }
 
-# Take the decisions from the saved choices about the same articles.
+# Take the decisions from the saved choices about the same articles. An own value
+# is a decision too.
 fill_decisions <- function(conflicts, saved) {
   if (is.null(saved)) {
     return(conflicts)
   }
+  key <- choice_key(saved)
   mutate(conflicts, decision = map2_chr(.data$ids, .data$field, \(ids, field) {
-    found <- saved$decision[saved$field == field & saved$decision %in% split_ids(ids)[[1]]]
-    c(found, NA)[1]
+    c(key[saved$field == field & key %in% split_ids(ids)[[1]]], NA)[1]
   }))
+}
+
+# Saved own values of the article, named by the field.
+own_values <- function(records, saved) {
+  if (is.null(saved)) {
+    return(character())
+  }
+  own <- filter(saved, !is.na(.data$own), choice_key(saved) %in% records$id)
+  set_names(own$own, own$field)
 }
 
 # Number of the record that is selected in each field: the saved one, else the one
@@ -233,15 +313,18 @@ select_values <- function(records, current, saved) {
   })
 }
 
-# Save the picked numbers of records. Fields that did not have to be checked are
-# saved only when the user has changed them.
-save_picks <- function(saved, picks, records, selected, title, required) {
+# Save the picked numbers of records and the own values, which have precedence.
+# Fields that did not have to be checked are saved only when the user has changed
+# them.
+save_picks <- function(saved, picks, own, records, selected, title, required) {
   picks <- picks[!is.na(picks)]
   changed <- names(picks)[!picks == selected[names(picks)]]
   # The language would follow the title, so the one on the screen is saved.
   followers <- if ("title" %in% changed) "language"
-  before <- saved$field[saved$decision %in% records$id]
-  fields <- intersect(names(picks), c(required, changed, followers, before))
+  is_before <- if (is.null(saved)) logical() else choice_key(saved) %in% records$id
+  before <- saved$field[is_before]
+  picked <- intersect(names(picks), c(required, changed, followers, before))
+  fields <- intersect(value_fields, c(picked, names(own)))
 
   new <- tibble(
     title = title, field = fields,
@@ -249,12 +332,11 @@ save_picks <- function(saved, picks, records, selected, title, required) {
       known <- !is.na(records[[field]])
       str_flatten(str_c(records$id[known], " = ", records[[field]][known]), " | ")
     }),
-    decision = records$id[picks[fields]],
+    decision = if_else(fields %in% names(own), NA, records$id[picks[fields]]),
+    own = unname(own[fields]),
     ids = str_flatten(records$id, " | ")
   )
-  old <- if (!is.null(saved)) {
-    filter(saved, !(.data$decision %in% records$id & .data$field %in% fields))
-  }
+  old <- saved[!(is_before & saved$field %in% c(fields, before)), ]
   bind_rows(old, new)
 }
 
@@ -276,7 +358,8 @@ values_server <- function(conflicts, shown, current, saved, file) {
       now <- current[rows$record[1], ]
       list(
         records = records, title = rows$title[1], required = rows$field,
-        selected = select_values(records, now, choices())
+        selected = select_values(records, now, choices()),
+        own = own_values(records, choices())
       )
     })
 
@@ -297,8 +380,10 @@ values_server <- function(conflicts, shown, current, saved, file) {
         picks <- shown_now$selected
         clicked <- unlist(input$action$picks)
         picks[names(clicked)] <- as.integer(clicked)
+        own <- unlist(input$action$own)
+        own <- set_names(str_squish(own), names(own))
         choices(save_picks(
-          choices(), picks, shown_now$records, shown_now$selected,
+          choices(), picks, own[own != ""], shown_now$records, shown_now$selected,
           shown_now$title, shown_now$required
         ))
         save_file(write_table(choices(), file), file)
@@ -335,7 +420,10 @@ show_article <- function(article) {
   })
   show_cell <- function(i, field) {
     values <- records[[field]]
-    text <- if (field == "doi") show_doi(values[i]) else values[i]
+    text <- tags$span(
+      class = "text", `data-field` = field,
+      switch(field, doi = show_doi(values[i]), item_type = type_label(values[i]), values[i])
+    )
     if (n_distinct(values, na.rm = TRUE) == 1) {
       return(tags$td(text))
     }
@@ -345,10 +433,35 @@ show_article <- function(article) {
         type = "radio", class = "value", name = field, value = i,
         checked = if (i %in% article$selected[[field]]) NA
       ),
-      tags$span(text)
+      text
     ))
   }
-  show_records(records, headers, value_fields, show_cell, records$abstract)
+  show_own <- function(field, name) {
+    own <- article$own[field]
+    label <- str_c("Your value: ", name)
+    tags$td(if (field == "item_type") {
+      types <- citable_types()
+      tags$select(
+        class = "own", name = field, `aria-label` = label,
+        tags$option(value = "", "as selected"),
+        map2(types, type_label(types), \(type, text) {
+          tags$option(value = type, selected = if (type %in% own) NA, text)
+        })
+      )
+    } else {
+      tags$textarea(
+        class = "own", name = field, rows = 1, `aria-label` = label,
+        placeholder = "edit", coalesce(own, "")
+      )
+    })
+  }
+  show_records(
+    records, headers, value_fields, show_cell, records$abstract, show_own,
+    always = c(
+      "item_type", "title", "creators", "date", "publication_title", "volume",
+      "issue", "pages", "doi"
+    )
+  )
 }
 
 values_ui <- function(labels, layout) {

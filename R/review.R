@@ -184,7 +184,7 @@ show_group <- function(group) {
     value <- group[[field]][i]
     tags$td(
       class = if (differs[[field]]) "differs",
-      if (field == "doi") show_doi(value) else value
+      switch(field, doi = show_doi(value), item_type = type_label(value), value)
     )
   }
   show_records(group, headers, fields, show_cell, group$abstract_note)

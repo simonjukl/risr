@@ -50,26 +50,33 @@ review_button <- function(action, label, key) {
 }
 
 # Records in columns, page.js can turn the table around. `headers` has one tag for
-# every record. `show_cell` makes a cell from the number of the record and a field.
-show_records <- function(records, headers, fields, show_cell, abstracts) {
+# every record. `show_cell` makes a cell from the number of the record and a field,
+# `show_own` makes the input for an own value, if there should be any. The fields
+# in `always` are shown even when no record has them.
+show_records <- function(records, headers, fields, show_cell, abstracts,
+                         show_own = NULL, always = character()) {
   tags <- shiny::tags
   rows <- seq_len(nrow(records))
   # Fields without any value would only take space.
-  fields <- fields[map_lgl(fields, \(field) !all(is.na(records[[field]])))]
+  fields <- fields[map_lgl(fields, \(field) {
+    field %in% always || !all(is.na(records[[field]]))
+  })]
 
   tags$table(
     class = "records",
-    tags$thead(tags$tr(tags$th(), map(headers, tags$th))),
+    tags$thead(tags$tr(
+      tags$th(), map(headers, tags$th), if (!is.null(show_own)) tags$th("Your value")
+    )),
     tags$tbody(
       map2(unname(fields), names(fields), \(field, name) {
         tags$tr(tags$th(name), map(rows, \(i) {
           if (is.na(records[[field]][i])) show_missing() else show_cell(i, field)
-        }))
+        }), if (!is.null(show_own)) show_own(field, name))
       }),
       if (!all(is.na(abstracts))) {
         tags$tr(tags$th("Abstract"), map(abstracts, \(text) {
           if (is.na(text)) show_missing() else tags$td(tags$div(class = "abstract", text))
-        }))
+        }), if (!is.null(show_own)) tags$td())
       }
     )
   )
@@ -108,4 +115,30 @@ show_end <- function(file) {
 show_progress <- function(name, group, n_groups, decided) {
   position <- if (is.na(group)) "" else str_c(name, group, " of ", n_groups, ", ")
   str_c(position, decided, " decided")
+}
+
+# Types ------------------------------------------------------------------------
+
+# Name of a type in words, in Zotero and in .bib, such as "Web page (webpage,
+# @misc / @online)". When the dialects differ, BibTeX goes first and BibLaTeX second.
+type_label <- function(item_type) {
+  words <- item_type |>
+    str_replace_all("([A-Z])", " \\1") |>
+    str_to_sentence() |>
+    str_replace("^Tv ", "TV ")
+  bibtex <- bib_type(item_type, "bibtex")
+  biblatex <- bib_type(item_type, "biblatex")
+  bib <- if_else(bibtex == biblatex, str_c("@", bibtex), str_c("@", bibtex, " / @", biblatex))
+  str_c(words, " (", item_type, coalesce(str_c(", ", bib), ""), ")")
+}
+
+# The usual type in .bib, see choose_type().
+bib_type <- function(item_type, format) {
+  map <- filter(type_map, .data$format == .env$format, .data$write)
+  map$type[match(item_type, map$item_type)]
+}
+
+# Notes and attachments are not references, so they cannot be chosen.
+citable_types <- function() {
+  sort(item_types$item_type[!is.na(bib_type(item_types$item_type, "bibtex"))])
 }
