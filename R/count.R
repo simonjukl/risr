@@ -56,8 +56,8 @@ prisma_counts <- function(refs) {
 #' @export
 #' @examples
 #' refs <- tibble::tibble(tags = list(c("src:wos", "src:scopus"), "src:wos", "src:wos"))
-#' refs |> count_sources()
-#' refs |> count_overlap()
+#' count_sources(refs)
+#' count_overlap(refs)
 count_sources <- function(refs) {
   article_sources(refs) |>
     mutate(is_only = n() == 1, .by = "record") |>

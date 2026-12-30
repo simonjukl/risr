@@ -78,7 +78,7 @@
 #'   match_refs() |>
 #'   merge_refs()
 #'
-#' values <- refs |> conflicting_values()
+#' values <- conflicting_values(refs)
 #' values
 #'
 #' values$decision <- "scopus:1"

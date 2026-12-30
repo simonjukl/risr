@@ -97,7 +97,7 @@ refs <- list(pubmed = "pubmed.nbib", scopus = "scopus.ris", wos = "wos.ris") |>
 `match_refs()` only adds the column `article` with a number. If three databases found the same article, its three records get the same number. Nothing is merged yet, so you can look at the result:
 
 ```r
-matched <- refs |> match_refs()
+matched <- match_refs(refs)
 
 matched |>
   filter(n() > 1, .by = article) |>
@@ -146,7 +146,7 @@ A condition can use any column. A record with a missing value stays. `has_langua
 Count the records for the PRISMA diagram. Rows without a `detail` are totals:
 
 ```r
-unique_refs |> prisma_counts()
+prisma_counts(unique_refs)
 #>   step       detail       n
 #> 1 identified <NA>        17
 #> 2 identified pubmed       4
@@ -161,7 +161,7 @@ unique_refs |> prisma_counts()
 See how many articles each database found, and how many of them no other database has:
 
 ```r
-unique_refs |> count_sources()
+count_sources(unique_refs)
 #>   source     n only_here
 #> 1 scopus     8         4
 #> 2 wos        5         1
@@ -171,7 +171,7 @@ unique_refs |> count_sources()
 List missing and suspicious values:
 
 ```r
-unique_refs |> check_refs()
+check_refs(unique_refs)
 ```
 
 ### Save and export

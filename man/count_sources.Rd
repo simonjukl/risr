@@ -28,6 +28,6 @@ there are no such tags.
 }
 \examples{
 refs <- tibble::tibble(tags = list(c("src:wos", "src:scopus"), "src:wos", "src:wos"))
-refs |> count_sources()
-refs |> count_overlap()
+count_sources(refs)
+count_overlap(refs)
 }

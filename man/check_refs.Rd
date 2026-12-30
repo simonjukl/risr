@@ -31,6 +31,6 @@ refs <- tibble::tibble(
   title = c("Planning", "Towers"), date = c("2020", NA),
   pages = c("21-10", "5-9"), doi = c("10.1000/1", NA)
 )
-refs |> check_refs()
+check_refs(refs)
 refs |> check_refs() |> dplyr::count(problem)
 }

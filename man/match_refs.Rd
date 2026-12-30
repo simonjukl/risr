@@ -37,5 +37,5 @@ refs <- tibble::tibble(
   title = c("Planning in towers", "Planning in Towers.", "Editorial"),
   doi = c("10.1000/1", "10.1000/1", NA)
 )
-refs |> match_refs()
+match_refs(refs)
 }

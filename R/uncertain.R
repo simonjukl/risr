@@ -31,7 +31,7 @@
 #' ) |>
 #'   match_refs()
 #'
-#' decisions <- refs |> uncertain_refs()
+#' decisions <- uncertain_refs(refs)
 #' decisions
 #'
 #' decisions$decision <- c("a", "a")
