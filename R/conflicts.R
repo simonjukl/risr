@@ -21,7 +21,13 @@
 #'
 #' The list on the left shows all articles, those with a tick are decided. Click an
 #' article to go to it. The width of the list and of the columns can be changed by
-#' dragging their right edge, a double click resets it.
+#' dragging their right edge, a double click resets it. Drag the name of a field to
+#' change the order of fields, a double click on it restores the original order.
+#' The browser remembers these settings for the next time.
+#'
+#' All metadata are shown, the less important ones at the end. Tags, other fields,
+#' the original type and the file are only for information: [merge_refs()] has
+#' already joined the tags and other fields of all records.
 #'
 #' A click on the name of a database, or its key `1` to `9`, selects all values of
 #' that record. Use it when the type, publication and pages should come from one
@@ -39,10 +45,8 @@
 #'
 #' @param refs Table from [merge_refs()] with the original records in
 #'   `merged_from`.
-#' @param fields Which fields have to be checked, any of `"item_type"`, `"title"`,
-#'   `"creators"`, `"date"`, `"publication_title"`, `"conference_name"`,
-#'   `"series"`, `"volume"`, `"issue"`, `"pages"`, `"publisher"`, `"language"`,
-#'   `"doi"`, `"pmid"`, `"issn"` and `"isbn"`.
+#' @param fields Which fields have to be checked: `"item_type"`, `"creators"` or any
+#'   field of Zotero, such as `"date"` or `"publication_title"`.
 #' @param file Path to a `.csv` file with the choices. It is created if it does not
 #'   exist.
 #' @param layout Show the records in `"columns"` or in `"rows"` at first?
@@ -79,17 +83,8 @@ conflicting_values <- function(refs, fields = "item_type") {
     select("title", "field", "values", "decision", "own", "ids")
 }
 
-# Fields that can be chosen. The title goes before the language, see
-# apply_values().
-value_fields <- c(
-  Type = "item_type", Title = "title", Authors = "creators", Date = "date",
-  Publication = "publication_title", Conference = "conference_name", Series = "series",
-  Volume = "volume", Issue = "issue", Pages = "pages", Publisher = "publisher",
-  Language = "language", DOI = "doi", PMID = "pmid", ISSN = "issn", ISBN = "isbn"
-)
-
 check_fields <- function(fields, call = rlang::caller_env()) {
-  unknown <- setdiff(fields, value_fields)
+  unknown <- setdiff(fields, value_fields())
   if (length(unknown) > 0) {
     abort(str_c("These fields cannot be chosen: ", str_flatten_comma(unknown), "."), call = call)
   }
@@ -108,17 +103,8 @@ show_originals <- function(refs) {
   show_values(originals) |>
     mutate(
       record = originals$record, id = record_ids(originals),
-      database = find_source(originals), abstract = originals$abstract_note
+      database = find_source(originals)
     )
-}
-
-show_values <- function(refs) {
-  names <- filter(long_values(refs), .data$field == "creators")
-  refs |>
-    mutate(creators = str_remove_all(
-      names$value[match(row_number(), names$record)], fixed(" (author)")
-    )) |>
-    select(all_of(unname(value_fields)))
 }
 
 # Values that differ only a little are the same here.
@@ -142,13 +128,19 @@ find_conflicts <- function(refs, shown, fields, call = rlang::caller_env()) {
     mutate(simple = simplify_value(.data$value, .data$field)) |>
     filter(n_distinct(.data$simple, na.rm = TRUE) > 1, .by = c("record", "field")) |>
     summarise(
-      values = str_flatten(str_c(.data$id, " = ", .data$value), " | "),
+      values = list_values(.data$id, .data$value),
       ids = str_flatten(.data$id, " | "),
       .by = c("record", "field")
     ) |>
     mutate(
       title = refs$title[.data$record], decision = NA_character_, own = NA_character_
     )
+}
+
+# Long texts, such as abstracts, would make the file unreadable.
+list_values <- function(id, value) {
+  known <- !is.na(value)
+  str_flatten(str_c(id[known], " = ", str_trunc(value[known], 200)), " | ")
 }
 
 #' @rdname conflicting_values
@@ -172,7 +164,7 @@ apply_values <- function(refs, values) {
   # These always come from the same record. The language can still be chosen
   # separately, because it is applied after the title.
   together <- list(item_type = "source_type", title = "language")
-  reduce(intersect(value_fields, chosen$field), .init = refs, \(refs, field) {
+  reduce(intersect(value_fields(), chosen$field), .init = refs, \(refs, field) {
     is_row <- chosen$field == field & !is.na(row)
     is_own <- is_row & !is.na(chosen$own)
     refs <- reduce(c(field, together[[field]]), .init = refs, \(refs, column) {
@@ -304,7 +296,7 @@ own_values <- function(records, saved) {
 # Number of the record that is selected in each field: the saved one, else the one
 # with the value used now.
 select_values <- function(records, current, saved) {
-  map_int(set_names(value_fields), \(field) {
+  map_int(set_names(value_fields()), \(field) {
     chosen <- saved$decision[saved$field == field]
     coalesce(
       match(TRUE, records$id %in% chosen),
@@ -324,14 +316,11 @@ save_picks <- function(saved, picks, own, records, selected, title, required) {
   is_before <- if (is.null(saved)) logical() else choice_key(saved) %in% records$id
   before <- saved$field[is_before]
   picked <- intersect(names(picks), c(required, changed, followers, before))
-  fields <- intersect(value_fields, c(picked, names(own)))
+  fields <- intersect(value_fields(), c(picked, names(own)))
 
   new <- tibble(
     title = title, field = fields,
-    values = map_chr(fields, \(field) {
-      known <- !is.na(records[[field]])
-      str_flatten(str_c(records$id[known], " = ", records[[field]][known]), " | ")
-    }),
+    values = map_chr(fields, \(field) list_values(records$id, records[[field]])),
     decision = if_else(fields %in% names(own), NA, records$id[picks[fields]]),
     own = unname(own[fields]),
     ids = str_flatten(records$id, " | ")
@@ -420,14 +409,12 @@ show_article <- function(article) {
   })
   show_cell <- function(i, field) {
     values <- records[[field]]
-    text <- tags$span(
-      class = "text", `data-field` = field,
-      switch(field, doi = show_doi(values[i]), item_type = type_label(values[i]), values[i])
-    )
-    if (n_distinct(values, na.rm = TRUE) == 1) {
+    text <- show_text(field, values[i])
+    if (n_distinct(values, na.rm = TRUE) == 1 || field %in% other_fields) {
       return(tags$td(text))
     }
-    is_conflict <- n_distinct(simplify_value(values, field), na.rm = TRUE) > 1
+    is_conflict <- field %in% main_fields &&
+      n_distinct(simplify_value(values, field), na.rm = TRUE) > 1
     tags$td(class = if (is_conflict) "differs", tags$label(
       tags$input(
         type = "radio", class = "value", name = field, value = i,
@@ -456,7 +443,7 @@ show_article <- function(article) {
     })
   }
   show_records(
-    records, headers, value_fields, show_cell, records$abstract, show_own,
+    records, headers, c(value_fields(), other_fields), show_cell, show_own,
     always = c(
       "item_type", "title", "creators", "date", "publication_title", "volume",
       "issue", "pages", "doi"

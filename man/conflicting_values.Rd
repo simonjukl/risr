@@ -16,10 +16,8 @@ review_values(refs, file, fields = "item_type", layout = c("columns", "rows"))
 \item{refs}{Table from \code{\link[=merge_refs]{merge_refs()}} with the original records in
 \code{merged_from}.}
 
-\item{fields}{Which fields have to be checked, any of \code{"item_type"}, \code{"title"},
-\code{"creators"}, \code{"date"}, \code{"publication_title"}, \code{"conference_name"},
-\code{"series"}, \code{"volume"}, \code{"issue"}, \code{"pages"}, \code{"publisher"}, \code{"language"},
-\code{"doi"}, \code{"pmid"}, \code{"issn"} and \code{"isbn"}.}
+\item{fields}{Which fields have to be checked: \code{"item_type"}, \code{"creators"} or any
+field of Zotero, such as \code{"date"} or \code{"publication_title"}.}
 
 \item{values}{Table with the choices, or a path to a \code{.csv} file.}
 
@@ -61,7 +59,13 @@ can continue later.
 
 The list on the left shows all articles, those with a tick are decided. Click an
 article to go to it. The width of the list and of the columns can be changed by
-dragging their right edge, a double click resets it.
+dragging their right edge, a double click resets it. Drag the name of a field to
+change the order of fields, a double click on it restores the original order.
+The browser remembers these settings for the next time.
+
+All metadata are shown, the less important ones at the end. Tags, other fields,
+the original type and the file are only for information: \code{\link[=merge_refs]{merge_refs()}} has
+already joined the tags and other fields of all records.
 
 A click on the name of a database, or its key \code{1} to \code{9}, selects all values of
 that record. Use it when the type, publication and pages should come from one

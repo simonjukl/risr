@@ -41,7 +41,9 @@ group to go to it. Articles can be ticked also by the keys \code{1} to \code{9}.
 decided again, the new decision replaces the old one.
 
 The width of the list and of the columns can be changed by dragging their right
-edge, a double click resets it.
+edge, a double click resets it. Drag the name of a field to change the order of
+fields, a double click on it restores the original order. The browser remembers
+these settings for the next time.
 
 The app needs the package shiny.
 }

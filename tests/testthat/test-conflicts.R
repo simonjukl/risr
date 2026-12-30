@@ -28,7 +28,7 @@ test_that("different values are listed, small differences are not", {
   expect_true(all(is.na(result$decision)))
 
   expect_equal(conflicting_values(merged, c("title", "date", "creators"))$field, c("date", "creators"))
-  expect_error(conflicting_values(merged, "extra"), "extra")
+  expect_error(conflicting_values(merged, "nonsense"), "nonsense")
   expect_error(conflicting_values(refs), "merge_refs")
 })
 
@@ -165,4 +165,15 @@ test_that("types have names from Zotero and .bib", {
     )
   )
   expect_length(citable_types(), 37)
+})
+
+test_that("every field can be chosen and has its own label", {
+  expect_setequal(value_fields(), c("item_type", "creators", field_names))
+  expect_equal(anyDuplicated(names(c(value_fields(), other_fields))), 0)
+
+  refs <- merged
+  refs$merged_from[[1]]$url <- c("https://a.org", "https://b.org")
+  values <- conflicting_values(refs, "url")
+  values$decision <- "wos:2"
+  expect_equal(apply_values(refs, values)$url, c("https://b.org", NA, NA))
 })

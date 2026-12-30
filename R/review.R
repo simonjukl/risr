@@ -19,7 +19,9 @@
 #' decided again, the new decision replaces the old one.
 #'
 #' The width of the list and of the columns can be changed by dragging their right
-#' edge, a double click resets it.
+#' edge, a double click resets it. Drag the name of a field to change the order of
+#' fields, a double click on it restores the original order. The browser remembers
+#' these settings for the next time.
 #'
 #' The app needs the package shiny.
 #'
@@ -50,9 +52,10 @@ review_refs <- function(refs, file, layout = c("columns", "rows")) {
   groups <- summarise(
     decisions, label = str_c(first(.data$title), " (", n(), ")"), .by = "group"
   )
+  details <- article_details(refs, decisions)
   shiny::shinyApp(
     review_ui(groups$label, layout),
-    review_server(decisions, unused_decisions(decisions, previous), file)
+    review_server(decisions, details, unused_decisions(decisions, previous), file)
   )
 }
 
@@ -115,7 +118,7 @@ next_group <- function(decisions, current = 0) {
 
 # App --------------------------------------------------------------------------
 
-review_server <- function(decisions, unused, file) {
+review_server <- function(decisions, details, unused, file) {
   # Shared by all sessions, so that nothing is lost when the page is reloaded or
   # opened twice.
   current <- shiny::reactiveVal(decisions)
@@ -152,7 +155,8 @@ review_server <- function(decisions, unused, file) {
       if (is.na(state$group)) {
         return(show_end(file))
       }
-      show_group(filter(current(), .data$group == state$group))
+      in_group <- decisions$group == state$group
+      show_group(current()[in_group, ], details[in_group, ])
     })
     output$progress <- shiny::renderText({
       decided <- sum(is_decided(current()))
@@ -161,18 +165,25 @@ review_server <- function(decisions, unused, file) {
   }
 }
 
+# All metadata of the articles in `decisions`. An article with more records is
+# shown as it would be after merging.
+article_details <- function(refs, decisions) {
+  first_id <- map_chr(split_ids(decisions$ids), 1)
+  article <- refs$article[match(first_id, record_ids(complete_refs(refs)))]
+  used <- refs[refs$article %in% article, ]
+  merge_refs(used) |>
+    complete_refs() |>
+    show_values() |>
+    slice(match(.env$article, unique(used$article))) |>
+    mutate(databases = decisions$databases)
+}
+
 # Fields whose values differ are highlighted.
-show_group <- function(group) {
+show_group <- function(group, details) {
   tags <- shiny::tags
-  fields <- c(
-    Title = "title", Author = "author", Date = "date", Publication = "publication_title",
-    Volume = "volume", Issue = "issue", Pages = "pages", Type = "item_type",
-    Language = "language", DOI = "doi", Databases = "databases"
-  )
-  differs <- map_lgl(set_names(fields), \(field) {
-    # The databases differ nearly always and it does not mean anything.
-    value <- group[[field]]
-    field != "databases" && n_distinct(coalesce(clean_text(value), value), na.rm = TRUE) > 1
+  differs <- map_lgl(set_names(main_fields), \(field) {
+    value <- details[[field]]
+    n_distinct(coalesce(clean_text(value), value), na.rm = TRUE) > 1
   })
   headers <- map(seq_len(nrow(group)), \(i) {
     tags$label(
@@ -181,13 +192,14 @@ show_group <- function(group) {
     )
   })
   show_cell <- function(i, field) {
-    value <- group[[field]][i]
     tags$td(
-      class = if (differs[[field]]) "differs",
-      switch(field, doi = show_doi(value), item_type = type_label(value), value)
+      class = if (field %in% main_fields && differs[[field]]) "differs",
+      show_text(field, details[[field]][i])
     )
   }
-  show_records(group, headers, fields, show_cell, group$abstract_note)
+  fields <- c(value_fields(), other_fields)
+  fields <- append(fields, c(Databases = "databases"), length(main_fields))
+  show_records(details, headers, fields, show_cell)
 }
 
 review_ui <- function(labels, layout) {

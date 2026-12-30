@@ -96,3 +96,26 @@ test_that("decisions stay when the page is reloaded", {
   })
   expect_false(anyNA(read_decisions(file)$decision))
 })
+
+test_that("all metadata of an article are shown, joined from its records", {
+  refs <- tibble::tibble(
+    title = "Towers", date = c("2018", "2018", "2020"), doi = c("10.1000/1", "10.1000/1", "10.1000/2"),
+    url = c(NA, "https://example.org", NA), abstract_note = c("x", NA, NA),
+    archive_location = as.character(1:3), tags = list("src:wos", c("src:asu", "towers"), "src:wos"),
+    other = list(tibble::tibble(field = "C1", value = "note"), NULL, NULL)
+  ) |>
+    match_refs()
+  decisions <- uncertain_refs(refs)
+  details <- article_details(refs, decisions)
+
+  expect_equal(details$date, decisions$date)
+  expect_equal(details$url, c("https://example.org", NA))
+  expect_equal(details$tags[1], "src:wos; src:asu; towers")
+  expect_equal(details$other, c("C1: note", NA))
+
+  skip_if_not_installed("shiny")
+  html <- as.character(show_group(decisions, details))
+  expect_match(html, "https://example.org", fixed = TRUE)
+  # Fields without any value are left out.
+  expect_no_match(html, "data-field=\"volume\"", fixed = TRUE)
+})

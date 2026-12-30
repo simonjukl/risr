@@ -53,40 +53,41 @@ review_button <- function(action, label, key) {
 # every record. `show_cell` makes a cell from the number of the record and a field,
 # `show_own` makes the input for an own value, if there should be any. The fields
 # in `always` are shown even when no record has them.
-show_records <- function(records, headers, fields, show_cell, abstracts,
-                         show_own = NULL, always = character()) {
+show_records <- function(records, headers, fields, show_cell, show_own = NULL,
+                         always = character()) {
   tags <- shiny::tags
-  rows <- seq_len(nrow(records))
   # Fields without any value would only take space.
-  fields <- fields[map_lgl(fields, \(field) {
+  used <- fields[map_lgl(fields, \(field) {
     field %in% always || !all(is.na(records[[field]]))
   })]
+  show_field <- function(field, name) {
+    cells <- map(seq_len(nrow(records)), \(i) {
+      if (is.na(records[[field]][i])) show_missing() else show_cell(i, field)
+    })
+    own <- if (is.null(show_own)) {
+      NULL
+    } else if (field %in% value_fields()) {
+      show_own(field, name)
+    } else {
+      tags$td()
+    }
+    tags$tr(tags$th(
+      class = "field", `data-field` = field, title = "Drag to change the order", name
+    ), cells, own)
+  }
 
   tags$table(
-    class = "records",
+    # All fields, also those not used now, to remember their order.
+    class = "records", `data-fields` = str_flatten(fields, ","),
     tags$thead(tags$tr(
-      tags$th(), map(headers, tags$th), if (!is.null(show_own)) tags$th("Your value")
+      tags$th(), map(headers, tags$th),
+      if (!is.null(show_own)) tags$th(`data-field` = "own", "Your value")
     )),
-    tags$tbody(
-      map2(unname(fields), names(fields), \(field, name) {
-        tags$tr(tags$th(name), map(rows, \(i) {
-          if (is.na(records[[field]][i])) show_missing() else show_cell(i, field)
-        }), if (!is.null(show_own)) show_own(field, name))
-      }),
-      if (!all(is.na(abstracts))) {
-        tags$tr(tags$th("Abstract"), map(abstracts, \(text) {
-          if (is.na(text)) show_missing() else tags$td(tags$div(class = "abstract", text))
-        }), if (!is.null(show_own)) tags$td())
-      }
-    )
+    tags$tbody(map2(unname(used), names(used), show_field))
   )
 }
 
 show_missing <- function() shiny::tags$td(class = "missing", "\u2013")
-
-show_doi <- function(doi) {
-  shiny::tags$a(href = str_c("https://doi.org/", doi), target = "_blank", rel = "noopener", doi)
-}
 
 # Excel locks an open file. The decisions stay in the app and the next successful
 # saving writes all of them.
@@ -115,6 +116,67 @@ show_end <- function(file) {
 show_progress <- function(name, group, n_groups, decided) {
   position <- if (is.na(group)) "" else str_c(name, group, " of ", n_groups, ", ")
   str_c(position, decided, " decided")
+}
+
+# Fields -----------------------------------------------------------------------
+
+# The most important fields go first. Differences are highlighted only in them.
+main_fields <- c(
+  Type = "item_type", Title = "title", Authors = "creators", Date = "date",
+  Publication = "publication_title", Conference = "conference_name", Series = "series",
+  Volume = "volume", Issue = "issue", Pages = "pages", Publisher = "publisher",
+  Language = "language", DOI = "doi", PMID = "pmid", ISSN = "issn", ISBN = "isbn"
+)
+
+# All fields whose value can be chosen, named by their labels.
+value_fields <- function() {
+  rest <- setdiff(field_names, c(main_fields, "abstract_note"))
+  labels <- str_to_sentence(str_replace_all(rest, "_", " "))
+  labels[rest == "url"] <- "URL"
+  labels[rest == "pmcid"] <- "PMCID"
+  # Zotero has two different fields called type.
+  labels[rest == "type"] <- "Kind"
+  c(main_fields, Abstract = "abstract_note", set_names(rest, labels))
+}
+
+# These are only shown.
+other_fields <- c(
+  Tags = "tags", `Other fields` = "other", `Original type` = "source_type",
+  `Source file` = "source_file"
+)
+
+# All metadata as texts.
+show_values <- function(refs) {
+  names <- filter(long_values(refs), .data$field == "creators")
+  refs$source_file <- refs[["source_file"]] %||% rep(NA_character_, nrow(refs))
+  join <- \(x) if (length(x) == 0) NA else str_flatten(x, "; ")
+  refs |>
+    mutate(
+      creators = str_remove_all(
+        names$value[match(row_number(), names$record)], fixed(" (author)")
+      ),
+      tags = map_chr(.data$tags, join),
+      other = map_chr(.data$other, \(x) join(str_c(x$field, ": ", x$value)))
+    ) |>
+    select(all_of(unname(c(value_fields(), other_fields))))
+}
+
+# One value as text that page.js can find.
+show_text <- function(field, value) {
+  shiny::tags$span(
+    class = if (field %in% c("abstract_note", "tags", "other")) "text long" else "text",
+    `data-field` = field,
+    switch(field,
+      doi = show_link(str_c("https://doi.org/", value), value),
+      url = if (str_detect(value, "^https?://")) show_link(value, value) else value,
+      item_type = type_label(value),
+      value
+    )
+  )
+}
+
+show_link <- function(url, text) {
+  shiny::tags$a(href = url, target = "_blank", rel = "noopener", text)
 }
 
 # Types ------------------------------------------------------------------------

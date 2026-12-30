@@ -3,16 +3,17 @@
 
 // Settings ---------------------------------------------------------------------
 
-// They are kept when the page is reloaded.
-var settings = {layout: null, list: null, columns: {}, rows: {}};
+// They are in a cookie, because it does not depend on the port, which is different
+// every time the app starts.
+var settings = {layout: null, list: null, columns: {}, rows: {}, order: null};
 try {
-  Object.assign(settings, JSON.parse(localStorage.getItem('risr-review')));
+  var cookie = document.cookie.split('; ').find(x => x.startsWith('risr-review='));
+  if (cookie) Object.assign(settings, JSON.parse(decodeURIComponent(cookie.split('=')[1])));
 } catch (error) {}
 
 function saveSettings() {
-  try {
-    localStorage.setItem('risr-review', JSON.stringify(settings));
-  } catch (error) {}
+  document.cookie = 'risr-review=' + encodeURIComponent(JSON.stringify(settings)) +
+    '; max-age=31536000; path=/; SameSite=Strict';
 }
 
 function currentLayout() {
@@ -41,35 +42,33 @@ function arrangeTable() {
     table.tBodies[0].replaceChildren(...rows.slice(1));
   }
   table.dataset.layout = layout;
+  applyOrder(table);
 
-  Array.from(table.rows[0].cells).forEach(function(cell, j) {
-    if (!cell.querySelector('.resizer')) cell.append(columnResizer(j));
+  Array.from(table.rows[0].cells).forEach(function(cell) {
+    if (!cell.querySelector('.resizer')) cell.append(columnResizer(cell));
   });
   setWidths(table);
 }
 
 // Widths of fields when records are in rows.
 var fieldWidths = {
-  Title: 240, Author: 100, Authors: 150, Date: 75, Publication: 160, Conference: 140,
-  Series: 120, Volume: 60, Issue: 50, Pages: 75, Publisher: 120, Type: 190, Language: 70,
-  DOI: 130, PMID: 75, ISSN: 80, ISBN: 105, Databases: 90, Abstract: 360
+  item_type: 190, title: 240, creators: 150, date: 75, publication_title: 160,
+  conference_name: 140, volume: 60, issue: 50, pages: 75, language: 70, doi: 130, pmid: 75,
+  issn: 80, isbn: 105, databases: 90, abstract_note: 360, url: 180, tags: 220, other: 260
 };
 
 // Fields are remembered by their name, records by their order.
-function columnKey(table, j) {
-  var name = table.rows[0].cells[j].textContent;
-  if (j === 0) return 'header';
-  return table.dataset.layout === 'rows' || name === 'Your value' ? name : String(j);
+function columnKey(cell) {
+  return cell.cellIndex === 0 ? 'header' : cell.dataset.field || String(cell.cellIndex);
 }
 
 function setWidths(table) {
   var layout = table.dataset.layout;
   var own = settings[layout];
-  var n = table.rows[0].cells.length;
-  var keys = Array.from({length: n}, (_, j) => columnKey(table, j));
+  var keys = Array.from(table.rows[0].cells).map(columnKey);
   var widths = keys.map(function(key, j) {
     if (own[key]) return own[key];
-    if (j === 0) return layout === 'rows' ? 95 : 85;
+    if (j === 0) return layout === 'rows' ? 95 : 105;
     return layout === 'rows' ? fieldWidths[key] || 120 : null;
   });
 
@@ -78,7 +77,7 @@ function setWidths(table) {
   var empty = widths.filter(x => x === null).length;
   widths = widths.map(function(width, j) {
     if (width === null) return Math.max(170, Math.floor(free / empty));
-    return keys[j] === 'Abstract' && !own.Abstract ? width + Math.max(0, free) : width;
+    return keys[j] === 'abstract_note' && !own[keys[j]] ? width + Math.max(0, free) : width;
   });
 
   var group = table.querySelector('colgroup') || document.createElement('colgroup');
@@ -90,6 +89,105 @@ function setWidths(table) {
   table.prepend(group);
   table.style.width = widths.reduce((a, b) => a + b, 0) + 'px';
 }
+
+// Order of fields --------------------------------------------------------------
+
+// All fields, those that were not known when the order was saved follow the same
+// field as in the default order.
+function fullOrder(table) {
+  var defaults = table.dataset.fields.split(',');
+  var order = (settings.order || []).slice();
+  defaults.forEach(function(field, i) {
+    if (!order.includes(field)) order.splice(i === 0 ? 0 : order.indexOf(defaults[i - 1]) + 1, 0, field);
+  });
+  return order;
+}
+
+function applyOrder(table) {
+  var order = fullOrder(table);
+  var byOrder = (a, b) => order.indexOf(a) - order.indexOf(b);
+  var now = Array.from(table.querySelectorAll('th.field')).map(x => x.dataset.field);
+  var sorted = now.slice().sort(byOrder);
+  if (now.join() === sorted.join()) return;
+  var positions = sorted.map(field => now.indexOf(field));
+
+  if (table.dataset.layout === 'rows') {
+    Array.from(table.rows).forEach(function(row) {
+      var cells = Array.from(row.cells);
+      row.append(...positions.map(i => cells[i + 1]));
+    });
+  } else {
+    var rows = Array.from(table.tBodies[0].rows);
+    table.tBodies[0].append(...positions.map(i => rows[i]));
+  }
+}
+
+// Move the field next to the one that is under the pointer.
+function dragField(table, dragged, event) {
+  var isRows = table.dataset.layout === 'rows';
+  var pointer = isRows ? event.clientX : event.clientY;
+  var headers = Array.from(table.querySelectorAll('th.field'));
+  var from = headers.indexOf(dragged);
+  var to = headers.findIndex(function(header) {
+    var box = header.getBoundingClientRect();
+    return pointer >= (isRows ? box.left : box.top) && pointer < (isRows ? box.right : box.bottom);
+  });
+  if (to === -1 || to === from) return;
+
+  // Wait until the pointer is behind the middle, so that fields of different
+  // sizes do not jump there and back.
+  var box = headers[to].getBoundingClientRect();
+  var middle = isRows ? (box.left + box.right) / 2 : (box.top + box.bottom) / 2;
+  if (to > from ? pointer < middle : pointer > middle) return;
+
+  var field = dragged.dataset.field;
+  var order = fullOrder(table).filter(x => x !== field);
+  order.splice(order.indexOf(headers[to].dataset.field) + (to > from ? 1 : 0), 0, field);
+  settings.order = order;
+  applyOrder(table);
+  setWidths(table);
+}
+
+function scrollAtEdge(event) {
+  var review = document.querySelector('#review');
+  var box = review.getBoundingClientRect();
+  if (event.clientY < box.top + 30) review.scrollTop -= 12;
+  if (event.clientY > box.bottom - 30) review.scrollTop += 12;
+  if (event.clientX < box.left + 30) review.scrollLeft -= 12;
+  if (event.clientX > box.right - 30) review.scrollLeft += 12;
+}
+
+var draggedField = null;
+
+document.addEventListener('pointerdown', function(event) {
+  var header = event.target.closest('th.field');
+  if (!header || event.button !== 0 || event.target.closest('.resizer')) return;
+  draggedField = header;
+  header.classList.add('dragged');
+  event.preventDefault();
+});
+
+document.addEventListener('pointermove', function(event) {
+  if (!draggedField) return;
+  scrollAtEdge(event);
+  dragField(draggedField.closest('table'), draggedField, event);
+});
+
+['pointerup', 'pointercancel'].forEach(name => document.addEventListener(name, function() {
+  if (!draggedField) return;
+  draggedField.classList.remove('dragged');
+  draggedField = null;
+  saveSettings();
+}));
+
+document.addEventListener('dblclick', function(event) {
+  if (!event.target.closest('th.field') || event.target.closest('.resizer')) return;
+  settings.order = null;
+  saveSettings();
+  var table = document.querySelector('table.records');
+  applyOrder(table);
+  setWidths(table);
+});
 
 // Resizing ---------------------------------------------------------------------
 
@@ -132,14 +230,13 @@ function makeResizer(element, label, getWidth, setWidth) {
   return element;
 }
 
-function columnResizer(j) {
-  var table = () => document.querySelector('table.records');
+function columnResizer(cell) {
   return makeResizer(
-    document.createElement('div'), 'Width of the column',
-    () => table().rows[0].cells[j].offsetWidth,
+    document.createElement('div'), 'Width of the column', () => cell.offsetWidth,
     function(width) {
-      settings[table().dataset.layout][columnKey(table(), j)] = width;
-      setWidths(table());
+      var table = cell.closest('table');
+      settings[table.dataset.layout][columnKey(cell)] = width;
+      setWidths(table);
     }
   );
 }
@@ -192,7 +289,10 @@ $(function() {
 
   // A new table is arranged before it is shown.
   var review = document.querySelector('#review');
-  new MutationObserver(arrangeTable).observe(review, {childList: true});
+  new MutationObserver(function() {
+    arrangeTable();
+    review.scrollTop = 0;
+  }).observe(review, {childList: true});
   new ResizeObserver(function() {
     var table = document.querySelector('table.records');
     if (table && table.dataset.layout) setWidths(table);
