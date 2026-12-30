@@ -54,6 +54,11 @@ review_refs(matched, "decisions.csv")
 
 unique_refs <- merge_refs(matched, "decisions.csv")
 
+# The databases can disagree, for example about a conference paper and an article.
+# Choose the right values of single fields, or a whole record.
+review_values(unique_refs, "values.csv")
+unique_refs <- apply_values(unique_refs, "values.csv")
+
 # Mark what does not need screening. Nothing is removed.
 unique_refs <- mark_excluded(unique_refs, languages = c("en", "cs"))
 

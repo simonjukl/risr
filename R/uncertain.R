@@ -140,6 +140,10 @@ find_decisions <- function(ids, group, decisions) {
 #' @export
 write_decisions <- function(decisions, file) {
   check_decisions(decisions)
+  write_table(decisions, file)
+}
+
+write_table <- function(decisions, file) {
   text <- utils::capture.output(
     utils::write.csv(decisions, row.names = FALSE, na = "", fileEncoding = "UTF-8")
   )
@@ -152,19 +156,23 @@ write_decisions <- function(decisions, file) {
 #' @rdname uncertain_refs
 #' @export
 read_decisions <- function(file) {
+  decisions <- read_table(file)
+  check_decisions(decisions)
+  mutate(decisions, group = as.integer(.data$group), decision = na_if(str_trim(.data$decision), ""))
+}
+
+read_table <- function(file) {
   if (!file.exists(file)) {
     abort(str_c("File not found: ", file))
   }
   lines <- read_text(file)
   # Czech Excel saves .csv with semicolons.
-  separator <- if (str_detect(lines[1], "^\"?group\"?;")) ";" else ","
-  decisions <- utils::read.csv(
+  separator <- if (str_detect(lines[1], ";")) ";" else ","
+  utils::read.csv(
     text = lines, sep = separator, colClasses = "character", na.strings = "",
     check.names = FALSE, encoding = "UTF-8"
   ) |>
     as_tibble()
-  check_decisions(decisions)
-  mutate(decisions, group = as.integer(.data$group), decision = na_if(str_trim(.data$decision), ""))
 }
 
 read_if_path <- function(decisions) {

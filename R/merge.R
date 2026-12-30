@@ -11,6 +11,11 @@
 #'
 #' Pages always come from one record, and so do the title and language.
 #'
+#' The type `document` means that the database did not know a better one, so it is
+#' used only when no other record has any. If some databases have a conference
+#' paper and the others a journal article, the article is used. Different types
+#' can be checked by [review_values()].
+#'
 #' @param refs Table of records with the column `article`.
 #' @param decisions Decisions about uncertain duplicates from [uncertain_refs()],
 #'   or a path to a `.csv` file with them.
@@ -53,18 +58,28 @@ merge_refs <- function(refs, decisions = NULL,
       size = n(),
       # Rank of the record that gives both the title and its language.
       titled = coalesce(which(!is.na(.data$title) & !is.na(.data$language))[1], 1L),
+      typed = best_type(.data$item_type),
       .by = "article"
     )
 
   is_single <- ranked$size == 1
   merged <- merge_groups(ranked[!is_single, ])
-  helpers <- c("article", "source_order", "row", "size", "titled")
+  helpers <- c("article", "source_order", "row", "size", "titled", "typed")
 
   bind_rows(ranked[is_single, ], merged) |>
     arrange(match(.data$article, unique(complete$article))) |>
     select(!any_of(helpers)) |>
     # Columns that only make the table complete are not needed in the result.
     select(any_of(names(refs)), where(has_values), "merged_from")
+}
+
+# Which of the records gives the type.
+best_type <- function(types) {
+  known <- which(!types %in% c("document", NA))
+  if (setequal(types[known], c("journalArticle", "conferencePaper"))) {
+    return(match("journalArticle", types))
+  }
+  c(known, which(!is.na(types)), 1L)[1]
 }
 
 has_values <- function(column) {
@@ -77,14 +92,15 @@ merge_groups <- function(ranked) {
   }
 
   originals <- ranked |>
-    select(!c("source_order", "row", "size", "titled"))
-  special <- c("title", "language", "source_file", "creators", "tags", "other", "merged_from")
+    select(!c("source_order", "row", "size", "titled", "typed"))
+  special <- c("item_type", "source_type", "title", "language", "source_file", "creators", "tags", "other", "merged_from")
   plain <- setdiff(names(originals), c("article", special))
 
   fill_text <- \(x, from) coalesce(x[from], first(x, na_rm = TRUE))
   merged <- ranked |>
     summarise(
       # The type and its original name describe the same record.
+      across(c("item_type", "source_type"), \(x) x[.data$typed[1]]),
       across(all_of(plain), \(x) if (is.list(x)) x[1] else first(x, na_rm = TRUE)),
       title = fill_text(.data$title, .data$titled[1]),
       language = fill_text(.data$language, .data$titled[1]),

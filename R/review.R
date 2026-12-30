@@ -124,7 +124,7 @@ review_server <- function(decisions, unused, file) {
         # The app sends numbers of rows as texts.
         ticked <- as.integer(unlist(input$action$rows))
         state$decisions <- decide_group(state$decisions, group, action, ticked)
-        save_decisions(bind_rows(state$decisions, unused), file)
+        save_file(write_decisions(bind_rows(state$decisions, unused), file), file)
         if (is_decided(state$decisions)[group]) {
           state$group <- next_group(state$decisions, group)
         }
@@ -135,30 +135,46 @@ review_server <- function(decisions, unused, file) {
 
     output$review <- shiny::renderUI({
       if (is.na(state$group)) {
-        return(shiny::tags$p(
-          class = "done", "All groups have been shown. The decisions are in ", shiny::tags$code(file), "."
-        ))
+        return(show_end(file))
       }
       show_group(filter(state$decisions, .data$group == state$group))
     })
     output$progress <- shiny::renderText({
       decided <- sum(is_decided(state$decisions))
-      position <- if (is.na(state$group)) "" else str_c("Group ", state$group, " of ", n_groups, ", ")
-      str_c(position, decided, " decided")
+      show_progress("Group ", state$group, n_groups, decided)
     })
   }
 }
 
 # Excel locks an open file. The decisions stay in the app and the next successful
 # saving writes all of them.
-save_decisions <- function(decisions, file) {
+save_file <- function(saving, file) {
   tryCatch(
-    suppressWarnings(write_decisions(decisions, file)),
+    suppressWarnings(saving),
     error = \(e) shiny::showNotification(
       str_c("Could not save ", basename(file), ". Is it open in another program?"),
       type = "error", duration = NULL
     )
   )
+}
+
+show_end <- function(file) {
+  shiny::tags$p("Everything has been shown. The decisions are in ", shiny::tags$code(file), ".")
+}
+
+show_progress <- function(name, group, n_groups, decided) {
+  position <- if (is.na(group)) "" else str_c(name, group, " of ", n_groups, ", ")
+  str_c(position, decided, " decided")
+}
+
+show_abstract <- function(abstract, columns, open) {
+  tags <- shiny::tags
+  if (!is.na(abstract)) {
+    tags$tr(class = "abstract", tags$td(), tags$td(), tags$td(
+      colspan = columns,
+      tags$details(open = if (open) NA, tags$summary("Abstract"), abstract)
+    ))
+  }
 }
 
 # One article per row. Columns whose values differ are highlighted.
@@ -180,7 +196,6 @@ show_group <- function(group) {
       class <- if (is.na(value)) "missing" else if (differs[j]) "differs"
       tags$td(class = class, coalesce(value, "\u2013"))
     })
-    abstract <- group$abstract_note[i]
     shiny::tagList(
       tags$tr(
         tags$td(tags$label(
@@ -189,12 +204,7 @@ show_group <- function(group) {
         tags$td(class = "decision", coalesce(group$decision[i], "")),
         cells
       ),
-      if (!is.na(abstract)) {
-        tags$tr(class = "abstract", tags$td(), tags$td(), tags$td(
-          colspan = length(columns),
-          tags$details(open = if (nrow(group) <= 3) NA, tags$summary("Abstract"), abstract)
-        ))
-      }
+      show_abstract(group$abstract_note[i], length(columns), open = nrow(group) <= 3)
     )
   }
 
@@ -205,19 +215,36 @@ show_group <- function(group) {
 }
 
 review_ui <- function() {
+  review_page(
+    title = "Review duplicates", heading = "Are these the same article?",
+    buttons = list(
+      review_button("same", "Same", "s"), review_button("different", "Different", "d"),
+      review_button("unknown", "Don't know", "n"), review_button("back", "Back", "b"),
+      review_button("skip", "Skip", "k")
+    ),
+    script = review_js
+  )
+}
+
+review_button <- function(action, label, key) {
+  shiny::tags$button(
+    type = "button", class = "action", `data-action` = action, label, shiny::tags$kbd(key)
+  )
+}
+
+# The page of both apps. `script` defines sendAction(), which is called by buttons.
+review_page <- function(title, heading, buttons, script) {
   tags <- shiny::tags
-  button <- function(action, label, key) {
-    tags$button(type = "button", class = "action", `data-action` = action, label, tags$kbd(key))
-  }
   shiny::fluidPage(
-    title = "Review duplicates",
-    tags$head(tags$style(shiny::HTML(review_css)), tags$script(shiny::HTML(review_js))),
+    title = title,
+    tags$head(
+      tags$style(shiny::HTML(review_css)),
+      tags$script(shiny::HTML(script)), tags$script(shiny::HTML(buttons_js))
+    ),
     tags$header(
-      tags$h1("Are these the same article?"),
+      tags$h1(heading),
       tags$p(shiny::textOutput("progress", inline = TRUE)),
-      button("same", "Same", "s"), button("different", "Different", "d"),
-      button("unknown", "Don't know", "n"), button("back", "Back", "b"),
-      button("skip", "Skip", "k"),
+      buttons,
       shiny::actionButton("close", "Close")
     ),
     shiny::uiOutput("review")
@@ -233,9 +260,15 @@ review_css <- "
   th, td { padding: 6px 8px; text-align: left; vertical-align: top; }
   tbody tr:not(.abstract) { border-top: 1px solid #ccc; }
   td.differs { background: #fff0c2; }
+  label.pick-value { display: flex; gap: 6px; font-weight: normal; margin: 0; cursor: pointer; }
+  label.pick-value:has(:checked) { font-weight: bold; }
   td.missing { color: #767676; }
   td.decision { font-weight: bold; }
   summary { display: list-item; cursor: pointer; }
+  table.values { table-layout: fixed; }
+  table.values th:first-child { width: 110px; }
+  table.values tr { border-top: 1px solid #ccc; }
+  table.values td { overflow-wrap: anywhere; }
   tr.abstract td { padding-top: 0; color: #333; max-width: 0; }
 "
 
@@ -246,15 +279,18 @@ review_js <- "
     var rows = Array.from(document.querySelectorAll('.pick:checked')).map(x => x.value);
     Shiny.setInputValue('action', {type: type, rows: rows}, {priority: 'event'});
   }
-  document.addEventListener('click', function(event) {
-    var button = event.target.closest('button.action');
-    if (button) { sendAction(button.dataset.action); button.blur(); }
-  });
   document.addEventListener('keydown', function(event) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     var keys = {s: 'same', d: 'different', n: 'unknown', b: 'back', k: 'skip'};
     if (keys[event.key]) sendAction(keys[event.key]);
     var box = document.querySelectorAll('.pick')[Number(event.key) - 1];
     if (/^[1-9]$/.test(event.key) && box) box.checked = !box.checked;
+  });
+"
+
+buttons_js <- "
+  document.addEventListener('click', function(event) {
+    var button = event.target.closest('button.action');
+    if (button) { sendAction(button.dataset.action); button.blur(); }
   });
 "

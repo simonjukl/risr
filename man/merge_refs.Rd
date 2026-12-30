@@ -37,6 +37,11 @@ the values differ, the best record is used. The original records are kept in
 the column \code{merged_from}.
 
 Pages always come from one record, and so do the title and language.
+
+The type \code{document} means that the database did not know a better one, so it is
+used only when no other record has any. If some databases have a conference
+paper and the others a journal article, the article is used. Different types
+can be checked by \code{\link[=review_values]{review_values()}}.
 }
 \examples{
 refs <- tibble::tibble(
