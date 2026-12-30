@@ -20,8 +20,8 @@
 #'   title = c("Planning", "Towers"), date = c("2020", NA),
 #'   pages = c("21-10", "5-9"), doi = c("10.1000/1", NA)
 #' )
-#' check_refs(refs)
-#' dplyr::count(check_refs(refs), problem)
+#' refs |> check_refs()
+#' refs |> check_refs() |> dplyr::count(problem)
 check_refs <- function(refs) {
   complete <- complete_refs(refs)
   pages <- str_match(complete$pages, "^(\\d+)-(\\d+)$")

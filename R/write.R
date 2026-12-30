@@ -21,7 +21,7 @@
 #' @examples
 #' refs <- tibble::tibble(item_type = "journalArticle", title = "Planning")
 #' file <- tempfile(fileext = ".ris")
-#' write_refs(refs, file)
+#' refs |> write_refs(file)
 #' readLines(file)
 write_refs <- function(refs, file, dialect = c("biblatex", "bibtex"), overwrite = FALSE) {
   dialect <- rlang::arg_match(dialect)

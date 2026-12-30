@@ -78,15 +78,15 @@
 #'   match_refs() |>
 #'   merge_refs()
 #'
-#' values <- conflicting_values(refs)
+#' values <- refs |> conflicting_values()
 #' values
 #'
 #' values$decision <- "scopus:1"
-#' apply_values(refs, values)$item_type
+#' refs |> apply_values(values) |> dplyr::pull(item_type)
 #'
 #' if (interactive()) {
-#'   review_values(refs, "values.csv")
-#'   apply_values(refs, "values.csv")
+#'   refs |> review_values("values.csv")
+#'   refs |> apply_values("values.csv")
 #' }
 conflicting_values <- function(refs, fields = "item_type") {
   find_conflicts(refs, show_originals(refs), fields) |>

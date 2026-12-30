@@ -97,7 +97,7 @@ refs <- list(pubmed = "pubmed.nbib", scopus = "scopus.ris", wos = "wos.ris") |>
 `match_refs()` only adds the column `article` with a number. If three databases found the same article, its three records get the same number. Nothing is merged yet, so you can look at the result:
 
 ```r
-matched <- match_refs(refs)
+matched <- refs |> match_refs()
 
 matched |>
   filter(n() > 1, .by = article) |>
@@ -108,13 +108,13 @@ matched |>
 Some records have the same title but may be different articles, for example an editorial or a conference abstract and a later paper. `review_refs()` opens an app with these uncertain ones only, the clear duplicates are not in it. Every decision is saved to the file at once, so you can stop and continue later:
 
 ```r
-review_refs(matched, "decisions.csv")
+matched |> review_refs("decisions.csv")
 ```
 
 Then merge each article into one record. Missing values are filled in from the other databases and the original records stay in the column `merged_from`:
 
 ```r
-unique_refs <- merge_refs(matched, "decisions.csv")
+unique_refs <- matched |> merge_refs("decisions.csv")
 ```
 
 ### Choose the right values
@@ -122,8 +122,8 @@ unique_refs <- merge_refs(matched, "decisions.csv")
 The databases can disagree about a merged article. One has it as a conference paper, another one as a journal article. `review_values()` opens a second app, where you choose the right value of each field, write your own, or remove it. The app only saves the choices to a file, `apply_values()` then puts them into the table:
 
 ```r
-review_values(unique_refs, "values.csv")
-unique_refs <- apply_values(unique_refs, "values.csv")
+unique_refs |> review_values("values.csv")
+unique_refs <- unique_refs |> apply_values("values.csv")
 ```
 
 The first app asks whether several records are one article, the second one asks which values that article should have. In both, the button Rows, or `layout = "rows"`, turns the table around.
@@ -133,12 +133,12 @@ The first app asks whether several records are one article, the second one asks 
 Mark what does not need screening. The conditions work as in `filter()`, but they say what to exclude. Their names are up to you and are written in the column `excluded` as the reason. Nothing is removed, the column `is_excluded` says which records are out:
 
 ```r
-unique_refs <- mark_excluded(
-  unique_refs,
-  language = !has_language(c("en", "cs")),
-  type = item_type %in% c("book", "thesis"),
-  old = date < "2000"
-)
+unique_refs <- unique_refs |>
+  mark_excluded(
+    language = !has_language(c("en", "cs")),
+    type = item_type %in% c("book", "thesis"),
+    old = date < "2000"
+  )
 ```
 
 A condition can use any column. A record with a missing value stays. `has_language()` looks at all databases that found the article, one of them is enough.
@@ -146,7 +146,7 @@ A condition can use any column. A record with a missing value stays. `has_langua
 Count the records for the PRISMA diagram. Rows without a `detail` are totals:
 
 ```r
-prisma_counts(unique_refs)
+unique_refs |> prisma_counts()
 #>   step       detail       n
 #> 1 identified <NA>        17
 #> 2 identified pubmed       4
@@ -161,7 +161,7 @@ prisma_counts(unique_refs)
 See how many articles each database found, and how many of them no other database has:
 
 ```r
-count_sources(unique_refs)
+unique_refs |> count_sources()
 #>   source     n only_here
 #> 1 scopus     8         4
 #> 2 wos        5         1
@@ -171,7 +171,7 @@ count_sources(unique_refs)
 List missing and suspicious values:
 
 ```r
-check_refs(unique_refs)
+unique_refs |> check_refs()
 ```
 
 ### Save and export
@@ -179,14 +179,14 @@ check_refs(unique_refs)
 Save the table for further work in R. It keeps everything, including the original records:
 
 ```r
-write_rds(unique_refs, "unique_refs.rds")
+unique_refs |> write_rds("unique_refs.rds")
 ```
 
 Write the articles that were not excluded to a file for Zotero:
 
 ```r
-to_screen <- filter_out(unique_refs, is_excluded)
-write_refs(to_screen, "to_screen.ris")
+to_screen <- unique_refs |> filter_out(is_excluded)
+to_screen |> write_refs("to_screen.ris")
 ```
 
 RIS does not know every field. The rest is written as lines `M2  - field: value`, which Zotero imports into the field Extra. In `.bib` it is written as custom fields. `read_refs()` puts it all back.
@@ -198,7 +198,7 @@ Most of these lines come from the column `other`, which has what Zotero does not
 The result lists lost, added and changed values. It is empty when both tables are the same.
 
 ```r
-compare_refs(to_screen, read_refs("to_screen.ris"))
+to_screen |> compare_refs(read_refs("to_screen.ris"))
 ```
 
 ## Repeat the search later
@@ -206,7 +206,7 @@ compare_refs(to_screen, read_refs("to_screen.ris"))
 Only the records of articles that were not found before stay:
 
 ```r
-new_refs(refs, known = read_rds("unique_refs.rds"))
+refs |> new_refs(known = read_rds("unique_refs.rds"))
 ```
 
 ## Convert a file

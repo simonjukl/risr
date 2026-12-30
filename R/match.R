@@ -36,7 +36,7 @@ clean_text <- function(x) {
 #'   title = c("Planning in towers", "Planning in Towers.", "Editorial"),
 #'   doi = c("10.1000/1", "10.1000/1", NA)
 #' )
-#' match_refs(refs)
+#' refs |> match_refs()
 match_refs <- function(refs) {
   mutate(refs, article = match_articles(complete_refs(refs)))
 }

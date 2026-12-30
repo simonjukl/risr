@@ -19,7 +19,7 @@
 #' refs <- tibble::tibble(
 #'   title = c("Planning", "Towers"), doi = c("10.1000/1", "10.1000/2")
 #' )
-#' new_refs(refs, known)
+#' refs |> new_refs(known)
 new_refs <- function(refs, known) {
   records <- complete_refs(refs) |> select(any_of(c(text_columns(), "creators", "tags", "other", "source_file")))
   old <- numbered_originals(known) |>

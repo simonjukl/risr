@@ -34,15 +34,15 @@ removed, the table only gets two columns: \code{is_excluded} with \code{TRUE} or
 and \code{excluded} with the reason.
 }
 \details{
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{refs <- mark_excluded(
-  refs,
-  language = !has_language(c("en", "cs")),
-  type = item_type \%in\% c("book", "thesis"),
-  old = date < "2000",
-  no_abstract = is.na(abstract_note)
-)
-filter_out(refs, is_excluded) # for screening
-filter(refs, is_excluded)     # excluded, with the reason
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{refs <- refs |>
+  mark_excluded(
+    language = !has_language(c("en", "cs")),
+    type = item_type \%in\% c("book", "thesis"),
+    old = date < "2000",
+    no_abstract = is.na(abstract_note)
+  )
+refs |> filter_out(is_excluded) # for screening
+refs |> filter(is_excluded)     # excluded, with the reason
 }\if{html}{\out{</div>}}
 
 A condition can use any column of the table, also those that you have added.
@@ -61,12 +61,12 @@ refs <- tibble::tibble(
   date = c("1998-05", "2020", "2021"),
   publication_title = c("Towers", "Turm", "Notes and Queries")
 )
-mark_excluded(
-  refs,
-  language = !has_language(c("en", "cs")),
-  journal = grepl("^notes (and|&) queries$", publication_title, ignore.case = TRUE),
-  old = date < "2000"
-)
+refs |>
+  mark_excluded(
+    language = !has_language(c("en", "cs")),
+    journal = grepl("^notes (and|&) queries$", publication_title, ignore.case = TRUE),
+    old = date < "2000"
+  )
 
-dplyr::filter(refs, has_language("en"))
+refs |> dplyr::filter(has_language("en"))
 }

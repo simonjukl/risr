@@ -30,5 +30,5 @@ known <- tibble::tibble(title = "Planning", doi = "10.1000/1")
 refs <- tibble::tibble(
   title = c("Planning", "Towers"), doi = c("10.1000/1", "10.1000/2")
 )
-new_refs(refs, known)
+refs |> new_refs(known)
 }

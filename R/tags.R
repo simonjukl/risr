@@ -33,7 +33,7 @@
 #'   add_tags("q:A") |>
 #'   count_tags()
 #'
-#' dplyr::filter(refs, has_tag(tags, "src:wos"))
+#' refs |> dplyr::filter(has_tag(tags, "src:wos"))
 NULL
 
 #' @rdname tags
@@ -98,7 +98,7 @@ change_tags <- function(refs, change) {
 #'   rename_tags("tower of london" = "TOL", ignore_case = TRUE) |>
 #'   count_tags()
 #'
-#' tags_to_column(refs, "src:")
+#' refs |> tags_to_column("src:")
 rename_tags <- function(refs, ..., ignore_case = FALSE) {
   renamed <- rlang::list2(...)
   if (length(renamed) == 0 || !rlang::is_named(renamed) || !all(map_lgl(renamed, is.character))) {

@@ -34,6 +34,6 @@ have added, such as \code{excluded}. Use \code{readr::write_rds()} to keep every
 \examples{
 refs <- tibble::tibble(item_type = "journalArticle", title = "Planning")
 file <- tempfile(fileext = ".ris")
-write_refs(refs, file)
+refs |> write_refs(file)
 readLines(file)
 }

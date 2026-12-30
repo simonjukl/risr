@@ -31,11 +31,11 @@
 #' ) |>
 #'   match_refs()
 #'
-#' decisions <- uncertain_refs(refs)
+#' decisions <- refs |> uncertain_refs()
 #' decisions
 #'
 #' decisions$decision <- c("a", "a")
-#' merge_refs(refs, decisions)
+#' refs |> merge_refs(decisions)
 uncertain_refs <- function(refs, decisions = NULL) {
   check_article(refs)
   complete <- complete_refs(refs)

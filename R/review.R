@@ -38,8 +38,8 @@
 #'   match_refs()
 #'
 #' if (interactive()) {
-#'   review_refs(refs, "decisions.csv")
-#'   merge_refs(refs, "decisions.csv")
+#'   refs |> review_refs("decisions.csv")
+#'   refs |> merge_refs("decisions.csv")
 #' }
 review_refs <- function(refs, file, layout = c("columns", "rows")) {
   layout <- rlang::arg_match(layout)

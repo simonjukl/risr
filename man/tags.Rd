@@ -59,5 +59,5 @@ refs |>
   add_tags("q:A") |>
   count_tags()
 
-dplyr::filter(refs, has_tag(tags, "src:wos"))
+refs |> dplyr::filter(has_tag(tags, "src:wos"))
 }

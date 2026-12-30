@@ -31,5 +31,5 @@ columns \code{source_file}, \code{merged_from} and \code{article} are not compar
 \examples{
 before <- tibble::tibble(title = "Planning", doi = "10.1000/1", volume = "3")
 after <- tibble::tibble(title = "Planning", doi = "10.1000/1", volume = "4")
-compare_refs(before, after)
+before |> compare_refs(after)
 }

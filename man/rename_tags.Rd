@@ -38,5 +38,5 @@ refs |>
   rename_tags("tower of london" = "TOL", ignore_case = TRUE) |>
   count_tags()
 
-tags_to_column(refs, "src:")
+refs |> tags_to_column("src:")
 }
