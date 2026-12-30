@@ -2,8 +2,9 @@
 #'
 #' Writes RIS or `.bib`, depending on the extension of the file. What the format
 #' does not know is written in addition, so that [read_refs()] can restore it: in
-#' RIS as notes `N1  - field: value`, in `.bib` as custom fields that LaTeX
-#' ignores.
+#' RIS as lines `M2  - field: value`, which Zotero imports into the field Extra, in
+#' `.bib` as custom fields that LaTeX ignores. A line break inside such a value is
+#' written as ` ¶ ` in RIS. Notes from the databases go to Extra too.
 #'
 #' After writing, the text is read back and compared with `refs`. If something
 #' could not be stored, a warning says what. The columns `source_file`,

@@ -21,8 +21,9 @@ write_refs(refs, file, dialect = c("biblatex", "bibtex"), overwrite = FALSE)
 \description{
 Writes RIS or \code{.bib}, depending on the extension of the file. What the format
 does not know is written in addition, so that \code{\link[=read_refs]{read_refs()}} can restore it: in
-RIS as notes \code{N1  - field: value}, in \code{.bib} as custom fields that LaTeX
-ignores.
+RIS as lines \code{M2  - field: value}, which Zotero imports into the field Extra, in
+\code{.bib} as custom fields that LaTeX ignores. A line break inside such a value is
+written as \verb{¶} in RIS. Notes from the databases go to Extra too.
 }
 \details{
 After writing, the text is read back and compared with \code{refs}. If something

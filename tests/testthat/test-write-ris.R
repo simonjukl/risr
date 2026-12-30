@@ -58,7 +58,7 @@ test_that("the exact type is stored when RIS has only a similar one", {
   lines <- readLines(file)
 
   expect_equal(grep("^TY", lines, value = TRUE), c("TY  - SOUND", "TY  - JOUR"))
-  expect_equal(grep("item_type", lines, value = TRUE), "N1  - item_type: podcast")
+  expect_equal(grep("item_type", lines, value = TRUE), "M2  - item_type: podcast")
 })
 
 test_that("standard programs get standard tags", {
@@ -99,4 +99,64 @@ test_that("columns that cannot be written are reported", {
 
   expect_warning(write_refs(refs, file), "excluded")
   expect_no_warning(write_refs(dplyr::filter(refs, is.na(excluded)), file))
+})
+
+test_that("what RIS does not know goes to Extra, not to notes", {
+  other <- tibble::tibble(
+    field = c("note", "note", "AD", "PMID", "Odd name"),
+    value = c("Cited By: 3", "one\n\ntwo: three", "Department A\nDepartment B", "12", "x")
+  )
+  refs <- tibble::tibble(
+    item_type = "journalArticle", source_type = "JOUR", title = "One", pmid = "99",
+    extra = "Citation Key: doe\nmy own line", conference_name = "Congress",
+    other = list(other[1:4, ])
+  )
+  expect_round_trip(refs)
+
+  file <- withr::local_tempfile(fileext = ".ris")
+  write_refs(refs, file)
+  lines <- readLines(file, encoding = "UTF-8")
+  expect_setequal(grep("^M2", lines, value = TRUE), c(
+    "M2  - PMID: 99", "M2  - Citation Key: doe", "M2  - my own line",
+    "M2  - conference_name: Congress", "M2  - note: Cited By: 3",
+    "M2  - note: one \u00b6  \u00b6 two: three", "M2  - AD: Department A \u00b6 Department B"
+  ))
+  # A PMID that is not the one of the article could be mistaken for it.
+  expect_equal(grep("^N1", lines, value = TRUE), "N1  - PMID: 12")
+
+  # Zotero exports Extra as one field with several lines.
+  is_extra <- grepl("^M2", lines)
+  first <- which(is_extra)[1]
+  zotero <- c(
+    lines[seq_len(first - 1)],
+    paste0("M2  - ", paste(sub("^M2  - ", "", lines[is_extra]), collapse = "\n")),
+    lines[-seq_len(first)][!is_extra[-seq_len(first)]]
+  )
+  again <- read_test(paste(zotero, collapse = "\n"))
+  expect_equal(again$pmid, "99")
+  expect_equal(again$extra, refs$extra)
+  expect_equal(again$conference_name, "Congress")
+  expect_setequal(again$other[[1]]$value, other$value[1:4])
+
+  # Such a name cannot be read back, so it does not get mixed with Extra.
+  refs$other <- list(other[5, ])
+  expect_warning(write_refs(refs, file), "Odd name|other")
+  expect_equal(suppressWarnings(read_refs(file))$extra, refs$extra)
+})
+
+test_that("Extra that looks like data of risr survives", {
+  refs <- \(x) tibble::tibble(item_type = "journalArticle", source_type = "JOUR", extra = x)
+  expect_round_trip(refs(c(
+    "OCLC: 12", "title: x\nplain", "PMID: 5", "one\n\ntwo", "a \u00b6 b", "note: x", NA
+  )))
+})
+
+test_that("files with data in notes can still be read", {
+  refs <- read_test(
+    "TY  - JOUR", "N1  - item_type: podcast", "N1  - conference_name: Congress",
+    "N1  - AD: Prague", "N1  - Cited By: 3", "ER  - "
+  )
+  expect_equal(refs$item_type, "podcast")
+  expect_equal(refs$conference_name, "Congress")
+  expect_equal(refs$other[[1]]$field, c("AD", "note"))
 })

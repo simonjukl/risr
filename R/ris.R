@@ -20,29 +20,65 @@ parse_ris <- function(lines, file) {
     build_refs(types, creators, "ris")
 }
 
-# Notes ------------------------------------------------------------------------
+# Extra and notes --------------------------------------------------------------
 
-# Data that RIS does not know are written as "N1  - field: value". Here they are
-# put back. Other notes stay in `other` as "note".
+# Data that RIS does not know are written as "M2  - field: value", which Zotero
+# imports into the field Extra. Every value has one line there, so line breaks are
+# replaced by a mark.
+line_mark <- " \u00b6 "
+id_pattern <- "^(PMID|PMCID): (\\S+)$"
+
+# Here the data are put back. They can be also in notes (N1), which older versions
+# wrote. Other notes stay in `other` as "note", other lines of M2 are in `extra`.
 read_ris_notes <- function(fields) {
+  # Zotero exports Extra as one field with several lines.
+  fields <- bind_rows(
+    filter(fields, .data$tag != "M2"),
+    separate_longer_delim(filter(fields, .data$tag == "M2"), "value", "\n")
+  ) |>
+    arrange(.data$position)
+
   own_names <- c(field_names, "item_type", "source_type", "creator")
   note <- str_match(fields$value, regex("^([A-Za-z][\\w-]*): (.+)$", dotall = TRUE))
   is_note <- fields$tag == "N1"
-  has_name <- is_note & !is.na(note[, 2])
+  is_extra <- fields$tag == "M2" & !str_detect(fields$value, id_pattern)
+  has_name <- (is_note | is_extra) & !is.na(note[, 2])
   # An unknown item type would break the table, so it stays a plain note.
   has_name <- has_name &
     (!note[, 2] %in% "item_type" | note[, 3] %in% item_types$item_type)
+  value <- if_else(is_extra, str_replace_all(note[, 3], fixed(line_mark), "\n"), note[, 3])
 
-  fields <- fields |>
+  fields |>
     mutate(
       field = case_when(
         has_name & note[, 2] %in% own_names ~ note[, 2],
-        is_note ~ "other"
+        has_name | is_note ~ "other"
       ),
       tag = case_when(has_name ~ note[, 2], is_note ~ "note", .default = .data$tag),
-      value = if_else(has_name, note[, 3], .data$value)
-    )
-  fields
+      value = if_else(has_name, .env$value, .data$value)
+    ) |>
+    join_plain_extra(is_extra & !has_name)
+}
+
+join_plain_extra <- function(fields, is_plain) {
+  lines <- fields[is_plain & fields$value != "", ] |>
+    mutate(value = str_flatten(.data$value, "\n"), .by = "record") |>
+    distinct(.data$record, .keep_all = TRUE)
+  arrange(bind_rows(fields[!is_plain, ], lines), .data$position)
+}
+
+# One line for a value that RIS does not know. A note is used only for what could
+# not be read back from Extra.
+write_ris_extra <- function(lines) {
+  is_safe <- str_detect(lines$name, "^[A-Za-z][\\w-]*$") &
+    !lines$name %in% c("PMID", "PMCID") &
+    !str_detect(lines$value, fixed(line_mark))
+  one_line <- str_replace_all(lines$value, "\n", line_mark)
+  mutate(
+    lines,
+    tag = if_else(is_safe, "M2", "N1"),
+    value = str_c(.data$name, ": ", if_else(is_safe, one_line, .data$value))
+  )
 }
 
 # Types ------------------------------------------------------------------------
@@ -99,7 +135,7 @@ read_ris_creators <- function(fields, types) {
   named <- find_creators(filter(fields, is.na(.data$field)), types, "ris")
   named <- bind_cols(select(named, "record", "role"), parse_names(named$value))
 
-  # Creators that RIS cannot express are all in notes, see write_ris_creators().
+  # Creators that RIS cannot express are all in Extra, see write_ris().
   notes <- filter(fields, .data$field %in% "creator")
   parts <- str_split_fixed(notes$value, "\\s*\\|\\s*", 4)
   parts[parts == ""] <- NA
@@ -124,7 +160,7 @@ read_ris_values <- function(fields) {
   # Scopus has the PMID in C2, which has other meanings elsewhere.
   scopus <- fields$record[fields$tag == "DB" & fields$value == "Scopus"]
   is_pmid <- fields$record %in% scopus & str_detect(fields$value, "^\\d{1,8}$")
-  extra_id <- str_match(fields$value, "^(PMID|PMCID): (\\S+)$")
+  extra_id <- str_match(fields$value, id_pattern)
 
   plain <- fields |>
     mutate(
@@ -242,34 +278,33 @@ choose_ris_date <- function(fields) {
 # Writing ----------------------------------------------------------------------
 
 # Returns the lines of the file. The standard tags are written first and read
-# back. What they did not keep is then added as notes.
+# back. What they did not keep is then added to Extra.
 write_ris <- function(refs) {
   lines <- standard_ris_lines(refs)
   written <- parse_ris(format_ris(lines), "the new file")
   values <- long_values(refs)
   unwritten <- find_unwritten(values, written)
 
-  # These tags would be read as another field, so the note is enough.
+  # These tags would be read as another field, so the line in Extra is enough.
   is_misleading <- lines$tag %in% c("SN", "ID") |
-    lines$tag == "SP" & lines$field == "pages"
+    lines$tag == "SP" & lines$field == "pages" | lines$field == "extra"
   is_unwritten <- str_c(lines$record, lines$field) %in% str_c(unwritten$record, unwritten$field)
   lines <- lines[!(is_misleading & is_unwritten), ]
 
   notes <- unwritten |>
     filter(.data$field %in% c(field_names, "item_type", "source_type")) |>
-    mutate(value = str_c(.data$field, ": ", .data$value))
+    mutate(name = .data$field)
   creators <- refs$creators |>
     stack_records() |>
     filter(.data$record %in% unwritten$record[unwritten$field == "creators"]) |>
     mutate(
       across(!"record", \(x) coalesce(x, "")),
-      field = "creators",
-      value = str_c(
-        "creator: ", .data$role, " | ", .data$family, " | ", .data$given, " | ", .data$literal
-      )
+      field = "creators", name = "creator",
+      value = str_c(.data$role, .data$family, .data$given, .data$literal, sep = " | ")
     )
 
-  lines <- bind_rows(lines, mutate(bind_rows(notes, creators), tag = "N1", order = 2000)) |>
+  added <- write_ris_extra(bind_rows(notes, creators)) |> mutate(order = 2000)
+  lines <- bind_rows(lines, added) |>
     select("record", "field", "tag", "value", "order")
   text <- format_ris(lines)
   warn_unwritten(find_unwritten(values, parse_ris(text, "the new file")))
@@ -286,7 +321,7 @@ standard_ris_lines <- function(refs) {
     tibble(record = records, field = "type", tag = "TY", value = type, order = -2),
     # The exact type is needed already when the standard tags are read back.
     tibble(
-      record = records, field = "item_type", tag = "N1",
+      record = records, field = "item_type", tag = "M2",
       value = if_else(
         coalesce(read_type == refs$item_type, FALSE), NA, str_c("item_type: ", refs$item_type)
       ),
@@ -313,13 +348,9 @@ standard_ris_lines <- function(refs) {
     field = "tags", tag = "KW", value = as.character(unlist(refs$tags)), order = 1000
   )
 
-  # A note that looks like "field: value" gets a prefix, so that it is not split.
   other <- stack_records(refs$other) |>
-    mutate(
-      is_plain = .data$field == "note" & !str_detect(.data$value, "^[A-Za-z][\\w-]*: "),
-      value = if_else(.data$is_plain, .data$value, str_c(.data$field, ": ", .data$value)),
-      field = "other", tag = "N1", order = 3000
-    )
+    mutate(name = .data$field, field = "other", order = 3000) |>
+    write_ris_extra()
 
   bind_rows(types, creators, standard_ris_values(refs), tags, other) |>
     filter(!is.na(.data$value)) |>
@@ -332,10 +363,11 @@ standard_ris_values <- function(refs) {
   pages <- filter(values, .data$field == "pages")
   range <- str_match(pages$value, "^([^-]+)-([^-]+)$")
   dates <- filter(values, .data$field == "date")
-  access <- values$field == "access_date"
+  # Zotero would join the lines of one field, so each has its own.
+  extra <- filter(values, .data$field == "extra") |> separate_longer_delim("value", "\n")
 
   values |>
-    filter(!.data$field %in% c("pages", "date")) |>
+    filter(!.data$field %in% c("pages", "date", "extra")) |>
     mutate(value = case_when(
       .data$field == "access_date" ~ write_ris_date(.data$value),
       .data$field == "pmid" ~ str_c("PMID: ", .data$value),
@@ -343,6 +375,7 @@ standard_ris_values <- function(refs) {
       .default = .data$value
     )) |>
     bind_rows(
+      extra,
       mutate(pages, value = coalesce(range[, 2], .data$value)),
       mutate(pages, tag = "EP", value = range[, 3], order = .data$order + 0.5),
       mutate(dates, tag = "PY", value = str_extract(.data$value, "\\d{4}"), order = .data$order - 0.5),

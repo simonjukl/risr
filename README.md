@@ -103,7 +103,7 @@ matched |>
   select(article, title, date, pages, doi, source_file)
 ```
 
-Some records have the same title but may be different articles, for example an editorial or a conference abstract and a later paper. `review_refs()` opens an app where you decide about them. Every decision is saved to the file at once, so you can stop and continue later:
+Some records have the same title but may be different articles, for example an editorial or a conference abstract and a later paper. `review_refs()` opens an app with these uncertain ones only, the clear duplicates are not in it. Every decision is saved to the file at once, so you can stop and continue later:
 
 ```r
 review_refs(matched, "decisions.csv")
@@ -117,7 +117,7 @@ unique_refs <- merge_refs(matched, "decisions.csv")
 
 ### Choose the right values
 
-The databases can disagree about a merged article. One has it as a conference paper, another one as a journal article. `review_values()` opens a second app, where you choose the right value of each field, write your own, or remove it:
+The databases can disagree about a merged article. One has it as a conference paper, another one as a journal article. `review_values()` opens a second app, where you choose the right value of each field, write your own, or remove it. The app only saves the choices to a file, `apply_values()` then puts them into the table:
 
 ```r
 review_values(unique_refs, "values.csv")
@@ -180,7 +180,9 @@ to_screen <- filter(unique_refs, is.na(excluded))
 write_refs(to_screen, "to_screen.ris")
 ```
 
-What RIS does not know is written as a note `N1  - field: value`, in `.bib` as a custom field. `read_refs()` puts it back. Most of these notes come from the column `other`, which has the fields that Zotero does not know. If you do not want them, empty it before writing with `mutate(other = list(NULL))`.
+RIS does not know every field. The rest is written as lines `M2  - field: value`, which Zotero imports into the field Extra. In `.bib` it is written as custom fields. `read_refs()` puts it all back.
+
+Most of these lines come from the column `other`, which has what Zotero does not know, such as addresses of authors or notes from the databases. If you do not want them in Extra, empty the column before writing with `mutate(other = list(NULL))`.
 
 ## Check that nothing was lost
 
